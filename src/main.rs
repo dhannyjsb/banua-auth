@@ -49,6 +49,8 @@ struct State {
     main: Option<slint::Weak<MainWindow>>,
     quick: Option<QuickWindow>,
     quick_focused: bool,
+    /// Window that already has its icon; hiding and showing can make a new one.
+    icon_for: Option<isize>,
     unlocked: bool,
     token: String,
     cards: Vec<Card>,
@@ -674,6 +676,7 @@ fn open_quick() {
     });
     reload();
     if let Some(hwnd) = system::hwnd(quick.window()) {
+        system::set_icon(hwnd);
         system::activate(hwnd);
     }
     quick.invoke_focus_input();
@@ -690,6 +693,10 @@ fn tick() {
         vault::lock();
         ui.window().set_minimized(false);
         let _ = ui.hide();
+    }
+    let hwnd = system::hwnd(ui.window());
+    if hwnd != with(|s| std::mem::replace(&mut s.icon_for, hwnd)) {
+        hwnd.into_iter().for_each(system::set_icon);
     }
     // Input only counts as activity while one of our windows has the focus.
     let input = system::last_input();
@@ -1082,8 +1089,7 @@ fn wire(ui: &MainWindow) {
 }
 
 fn tray() -> Result<TrayIcon, Box<dyn std::error::Error>> {
-    let icon = image::load_from_memory(include_bytes!("../icons/icon.ico"))?.into_rgba8();
-    let (width, height) = icon.dimensions();
+    let size = system::icon_size(false) as u32;
     let menu = Menu::new();
     menu.append_items(&[
         &MenuItem::with_id("open", "Open Banua Authenticator", true, None),
@@ -1114,7 +1120,7 @@ fn tray() -> Result<TrayIcon, Box<dyn std::error::Error>> {
         }
     }));
     Ok(TrayIconBuilder::new()
-        .with_icon(tray_icon::Icon::from_rgba(icon.into_raw(), width, height)?)
+        .with_icon(tray_icon::Icon::from_resource(1, Some((size, size)))?)
         .with_tooltip("Banua Authenticator")
         .with_menu(Box::new(menu))
         .with_menu_on_left_click(false)

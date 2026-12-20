@@ -2,7 +2,7 @@
 //! Only already-encrypted bytes pass through here.
 
 use crate::{accounts::Reply, crypto};
-use data_encoding::BASE64URL_NOPAD;
+use data_encoding::{BASE64, BASE64URL_NOPAD};
 use sha2::{Digest, Sha256};
 use std::{
     io::{BufRead, BufReader, Write},
@@ -92,6 +92,25 @@ fn redirect_code(request_line: &str, state: &str) -> Option<String> {
     (find("state")? == state).then(|| find("code"))?
 }
 
+/// What the browser shows after Google sends it back here.
+fn page(signed_in: bool) -> String {
+    let (title, text) = if signed_in {
+        (
+            "You're signed in",
+            "Return to Banua to finish setting up sync. You can close this tab.",
+        )
+    } else {
+        (
+            "Sign-in not completed",
+            "Return to Banua and try signing in with Google again.",
+        )
+    };
+    include_str!("signed_in.html")
+        .replace("{title}", title)
+        .replace("{text}", text)
+        .replace("{logo}", &BASE64.encode(include_bytes!("logo.png")))
+}
+
 /// Opens the browser and waits for the user to approve. Returns the refresh token.
 pub fn sign_in() -> Reply<Zeroizing<String>> {
     let (id, secret) = client()?;
@@ -137,14 +156,10 @@ pub fn sign_in() -> Reply<Zeroizing<String>> {
             continue;
         }
         let code = redirect_code(&line, &state);
-        let body = if code.is_some() {
-            "Signed in. You can close this tab and return to Banua."
-        } else {
-            "Nothing to do here."
-        };
+        let body = page(code.is_some());
         let _ = write!(
             stream,
-            "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Security-Policy: default-src 'none'; img-src data:; style-src 'unsafe-inline'\r\nReferrer-Policy: no-referrer\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
             body.len()
         );
         if let Some(code) = code {

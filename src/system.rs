@@ -8,12 +8,15 @@ use raw_window_handle::{
 use std::{num::NonZeroIsize, path::Path, ptr::null};
 use windows_sys::Win32::{
     Foundation::{GetLastError, ERROR_ALREADY_EXISTS, HWND},
+    System::LibraryLoader::GetModuleHandleW,
     System::Threading::{CreateEventW, SetEvent, WaitForSingleObject, INFINITE},
     UI::{
+        HiDpi::{GetDpiForSystem, GetSystemMetricsForDpi},
         Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO},
         WindowsAndMessaging::{
-            CreateWindowExW, DispatchMessageW, GetForegroundWindow, GetMessageW,
-            SetForegroundWindow, MSG,
+            CreateWindowExW, DispatchMessageW, GetForegroundWindow, GetMessageW, LoadImageW,
+            SendMessageW, SetForegroundWindow, ICON_BIG, ICON_SMALL, IMAGE_ICON, LR_SHARED, MSG,
+            SM_CXICON, SM_CXSMICON, WM_SETICON,
         },
     },
 };
@@ -83,6 +86,31 @@ pub fn hwnd(window: &slint::Window) -> Option<isize> {
     match window.window_handle().window_handle().ok()?.as_raw() {
         RawWindowHandle::Win32(handle) => Some(handle.hwnd.get()),
         _ => None,
+    }
+}
+/// Edge length in pixels of a small (title bar, tray) or big (taskbar) icon.
+pub fn icon_size(big: bool) -> i32 {
+    let metric = if big { SM_CXICON } else { SM_CXSMICON };
+    unsafe { GetSystemMetricsForDpi(metric, GetDpiForSystem()) }
+}
+/// Give a window the exe's icon, using the sizes drawn for it instead of a scaled one.
+pub fn set_icon(hwnd: isize) {
+    for (kind, big) in [(ICON_SMALL, false), (ICON_BIG, true)] {
+        let size = icon_size(big);
+        // SAFETY: 1 is the icon's resource ID; a shared icon is owned by Windows.
+        unsafe {
+            let icon = LoadImageW(
+                GetModuleHandleW(null()),
+                1 as _,
+                IMAGE_ICON,
+                size,
+                size,
+                LR_SHARED,
+            );
+            if !icon.is_null() {
+                SendMessageW(hwnd as HWND, WM_SETICON, kind as usize, icon as isize);
+            }
+        }
     }
 }
 pub fn is_foreground(hwnd: isize) -> bool {

@@ -32,9 +32,19 @@ component Avatar inherits Rectangle {
     Text { text: root.initial; color: root.ink; font-weight: 700; font-size: 17px; }
 }
 
+// One picture per Windows display scale, because shrinking a larger one loses the detail.
+component Logo inherits Image {
+    property <float> scale: 1px / 1phx;
+    width: 40px;
+    height: 40px;
+    source: root.scale > 1.5 ? @image-url("logo/80.png")
+        : root.scale > 1.25 ? @image-url("logo/60.png")
+        : root.scale > 1 ? @image-url("logo/50.png")
+        : @image-url("logo/40.png");
+}
+
 export component MainWindow inherits Window {
     title: "Banua Authenticator";
-    icon: @image-url("banua.svg");
     preferred-width: 400px;
     preferred-height: 720px;
     min-width: 360px;
@@ -121,10 +131,10 @@ export component MainWindow inherits Window {
                 height: 60px;
                 background: Theme.surface;
                 HorizontalLayout {
-                    padding: 12px;
+                    padding: 10px;
                     padding-left: 18px;
                     spacing: 10px;
-                    VerticalLayout { alignment: center; Image { source: @image-url("banua.svg"); width: 32px; height: 32px; } }
+                    VerticalLayout { alignment: center; Logo { } }
                     Body { text: "Banua Authenticator"; font-size: 16px; font-weight: 700; vertical-alignment: center; horizontal-stretch: 1; }
                     if root.screen != "gate": IconBtn { label: "Lock"; icon: @image-url("icons/lock.svg"); clicked => { root.lock(); } }
                     if root.screen != "gate": IconBtn {
@@ -578,7 +588,6 @@ export component MainWindow inherits Window {
 
 export component QuickWindow inherits Window {
     title: "Quick Authenticator";
-    icon: @image-url("banua.svg");
     preferred-width: 410px;
     preferred-height: 460px;
     always-on-top: true;
