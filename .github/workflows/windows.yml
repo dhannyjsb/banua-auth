@@ -1,0 +1,33 @@
+name: Windows checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
+      - run: rustup default stable
+      - run: npm ci
+      - run: npm audit
+      - run: cargo install cargo-audit --version 0.23.0 --locked
+      - run: cargo audit
+        working-directory: src-tauri
+      - run: npx prettier --check src index.html vite.config.ts tsconfig.json
+      - run: npm run build
+      - run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
+      - run: cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets -- -D warnings
+      - run: cargo test --manifest-path src-tauri/Cargo.toml --locked
+      - run: cargo build --manifest-path src-tauri/Cargo.toml --features custom-protocol --locked
+      - run: ./scripts/release.ps1
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: banua-windows-x64
+          path: release/windows-x64/
+          if-no-files-found: error

@@ -1,0 +1,11 @@
+/dist
+/node_modules
+/src-tauri/target
+/src-tauri/gen
+*.log
+*.sqlite3*
+*.banuaauth
+.env*
+/release/
+/logs/
+/.remember/

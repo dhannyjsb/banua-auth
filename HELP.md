@@ -1,0 +1,192 @@
+# Panduan Banua Authenticator
+
+Banua Authenticator menyimpan akun verifikasi dua langkah (2FA) di komputer Anda dan membuat kode OTP-nya tanpa internet. Kode ini dipakai saat login ke layanan seperti GitHub atau Google, setelah password.
+
+> Gambar di panduan ini memakai data contoh. Versi aplikasi saat ini masih versi pengembangan, jadi simpan selalu authenticator lama dan kode pemulihan dari tiap layanan.
+
+## Daftar isi
+
+1. [Membuat vault](#1-membuat-vault)
+2. [Membuka dan mengunci](#2-membuka-dan-mengunci)
+3. [Menambah akun](#3-menambah-akun)
+4. [Memakai kode](#4-memakai-kode)
+5. [Mengubah dan menghapus akun](#5-mengubah-dan-menghapus-akun)
+6. [Quick Authenticator](#6-quick-authenticator)
+7. [Pengaturan](#7-pengaturan)
+8. [Backup dan restore](#8-backup-dan-restore)
+9. [Tray Windows](#9-tray-windows)
+10. [Masalah yang sering muncul](#10-masalah-yang-sering-muncul)
+
+## 1. Membuat vault
+
+<img src="docs/help/setup.png" width="360" alt="Layar Create your vault">
+
+Vault adalah brankas terenkripsi tempat akun Anda disimpan. Layar ini muncul saat aplikasi pertama kali dibuka.
+
+| Pilihan | Kegunaan |
+| --- | --- |
+| **Use a master password** dicentang | Vault hanya terbuka dengan password buatan Anda (minimal 12 karakter). Disarankan. |
+| **Use a master password** tidak dicentang | Vault terbuka lewat akun Windows yang sedang login. Siapa pun yang memakai sesi Windows Anda bisa membukanya. |
+| Ikon mata | Menampilkan atau menyembunyikan password yang diketik. |
+
+**Penting:** password dan jenis perlindungan belum bisa diganti atau dipulihkan.
+
+## 2. Membuka dan mengunci
+
+<img src="docs/help/unlock.png" width="360" alt="Layar Vault locked">
+
+Ketik master password, lalu klik **Unlock vault**.
+
+Vault terkunci otomatis ketika:
+
+- jendela diminimize,
+- Windows dikunci atau komputer masuk mode tidur,
+- tidak ada aktivitas selama 5 menit,
+- aplikasi ditutup.
+
+Untuk mengunci sendiri, klik ikon **gembok** di kanan atas.
+
+## 3. Menambah akun
+
+Setelah vault baru dibuat, daftar akun masih kosong. Klik **Add** atau **Import or enter key**.
+
+<img src="docs/help/empty.png" width="360" alt="Daftar akun yang masih kosong">
+
+### Lewat QR code atau URI
+
+<img src="docs/help/add.png" width="360" alt="Tambah akun lewat QR atau URI">
+
+| Tombol | Kegunaan |
+| --- | --- |
+| **Scan with camera** | Membaca QR lewat webcam. Arahkan QR, lalu klik **Read QR code**. |
+| **QR image** | Membaca QR dari file PNG atau JPEG (maksimal 10 MiB dan 4096 piksel per sisi). |
+| **Clipboard** | Membaca gambar QR yang sudah disalin, misalnya hasil screenshot. |
+| **Paste authenticator URI** lalu **Read** | Membaca teks yang diawali `otpauth://` atau tautan ekspor Google Authenticator. |
+
+Pindah dari Google Authenticator: di HP, pilih **Transfer accounts → Export accounts**, lalu baca setiap QR satu per satu. Semua bagian harus terbaca sebelum bisa diimpor.
+
+### Ketik manual
+
+<img src="docs/help/manual.png" width="360" alt="Form Manual key">
+
+Pakai cara ini jika layanan memberi kunci berupa teks.
+
+| Kolom | Isi |
+| --- | --- |
+| **Issuer** | Nama layanan, misalnya GitHub. Boleh kosong. |
+| **Account name** | Email atau username Anda. Wajib. |
+| **Base32 secret key** | Kunci dari layanan. Wajib dan rahasia. |
+| **Type** | **TOTP** (kode berganti menurut waktu) atau **HOTP** (kode berganti saat Anda minta). |
+| **Algorithm**, **Digits** | Biasanya SHA1 dan 6 digit. Ikuti petunjuk layanan. |
+| **Period** / **Starting counter** | Lama berlaku kode TOTP (biasanya 30 detik), atau angka awal HOTP. |
+
+### Memeriksa sebelum menyimpan
+
+<img src="docs/help/import-preview.png" width="360" alt="Import preview">
+
+Tidak ada akun yang tersimpan sebelum Anda menyetujuinya. Akun dengan kunci yang sama ditandai **Duplicate key** dan dilewati. Klik **Import** untuk menyimpan atau **Cancel import** untuk membatalkan.
+
+## 4. Memakai kode
+
+<img src="docs/help/accounts.png" width="360" alt="Daftar akun dengan kode OTP">
+
+| Bagian | Kegunaan |
+| --- | --- |
+| Angka kode | Klik untuk menyalin. Tempel di halaman login. Clipboard dibersihkan otomatis setelah 15 detik (bisa diubah). |
+| Lingkaran angka | Sisa detik sebelum kode TOTP berganti. Berubah warna saat tinggal 5 detik. |
+| **Next** | Khusus HOTP. Klik sekali setelah kode dipakai untuk membuat kode berikutnya. |
+| Bintang | Menandai akun favorit. |
+| Pensil | Mengubah akun. |
+| Ikon mata | Menyembunyikan atau menampilkan semua kode, berguna saat berbagi layar. |
+| **Search accounts** | Mencari nama, layanan, atau kategori. Pintasan: `Ctrl+F`. |
+| **All** | Menyaring: semua, favorit, atau kategori tertentu. |
+| **Add** | Menambah akun. |
+
+## 5. Mengubah dan menghapus akun
+
+<img src="docs/help/edit.png" width="360" alt="Edit account">
+
+- **Issuer**, **Name**, **Category**: label akun. Kategori yang diisi akan muncul di saringan daftar.
+- **Custom icon**: emoji atau inisial pengganti huruf depan.
+- **Save changes**: menyimpan perubahan.
+- **Move up** / **Move down**: mengatur urutan akun.
+- **Delete account**: menghapus akun. Perlu konfirmasi **Permanently delete account**.
+
+**Sebelum menghapus,** pastikan Anda punya cara lain untuk login ke layanan itu. Menghapus kunci bisa membuat Anda terkunci dari akun.
+
+## 6. Quick Authenticator
+
+<img src="docs/help/quick.png" width="360" alt="Popup Quick Authenticator">
+
+Jendela kecil untuk mengambil kode tanpa membuka aplikasi utama. Tekan `Ctrl+Shift+O` dari mana saja, atau pilih **Quick Authenticator** dari menu tray.
+
+1. Ketik untuk mencari. Favorit muncul paling atas.
+2. Pilih dengan tombol panah atas dan bawah.
+3. Tekan `Enter` atau klik untuk menyalin. Jendela langsung tertutup.
+
+`Esc` atau klik di luar jendela juga menutupnya. Jika vault terkunci, password diminta dulu. Tombol **Next** untuk HOTP hanya ada di jendela utama.
+
+## 7. Pengaturan
+
+Klik ikon **pengaturan** di kanan atas.
+
+<img src="docs/help/settings.png" width="360" alt="Settings">
+
+| Pengaturan | Kegunaan |
+| --- | --- |
+| **Backup & restore** | Mencadangkan atau memulihkan akun. |
+| **Appearance** | Tema **System**, **Light**, atau **Dark**. Kembali ke System setelah vault dikunci. |
+| **Show RFC examples** | Menampilkan kode contoh publik untuk uji coba. Bukan akun asli. |
+| **Clear clipboard** | Berapa lama kode yang disalin tetap ada: 5 sampai 120 detik. |
+| **Start in tray at sign-in** | Menjalankan aplikasi di tray saat login Windows. Hanya bisa diatur dari aplikasi hasil build, bukan mode pengembangan. |
+| **Quick Authenticator** | Mengganti pintasan keyboard. Pilih kombinasi dan huruf, lalu **Apply**. |
+
+## 8. Backup dan restore
+
+Gunakan fitur ini sebelum pindah komputer atau instal ulang Windows. Menyalin file database saja tidak cukup karena terikat pada akun Windows lama.
+
+### Backup
+
+<img src="docs/help/backup.png" width="360" alt="Backup">
+
+1. Buka **Settings → Backup & restore → Backup**.
+2. Buat password backup minimal 12 karakter, lalu ulangi.
+3. Klik **Choose where to save** dan beri nama file baru. File lama tidak akan ditimpa.
+4. Salin file `.banuaauth` ke luar komputer, misalnya flashdisk.
+
+Password backup **tidak bisa direset**. Simpan terpisah dari file-nya.
+
+### Restore
+
+<img src="docs/help/restore.png" width="360" alt="Restore">
+
+1. Di komputer baru, instal aplikasi dan buat vault.
+2. Buka **Settings → Backup & restore → Restore**.
+3. Masukkan password backup, lalu klik **Choose backup and preview** dan pilih file.
+
+<img src="docs/help/restore-preview.png" width="360" alt="Restore preview">
+
+4. Periksa daftar akun, lalu klik **Restore**. Akun yang sudah ada tidak berubah dan yang sama dilewati.
+5. Coba beberapa kode sebelum menghapus authenticator lama.
+
+Untuk akun HOTP, angka counter mengikuti saat backup dibuat. Jika kode ditolak, sinkronkan ulang di layanan terkait.
+
+## 9. Tray Windows
+
+| Tindakan | Hasil |
+| --- | --- |
+| Minimize jendela | Aplikasi bersembunyi di tray dan vault terkunci. |
+| Klik kiri ikon tray | Membuka jendela utama. |
+| Klik kanan ikon tray | Menu **Open Banua Authenticator**, **Quick Authenticator**, **Exit**. |
+| Tombol tutup (X) | Aplikasi keluar sepenuhnya. |
+
+## 10. Masalah yang sering muncul
+
+| Masalah | Solusi |
+| --- | --- |
+| Kode ditolak layanan | Sinkronkan jam Windows (**Settings → Time & language → Date & time → Sync now**). |
+| Kode HOTP ditolak | Klik **Next** sekali, atau sinkronkan ulang di layanan. |
+| Pintasan tidak bekerja | Aplikasi lain mungkin memakainya. Ganti di **Settings**. |
+| Kamera tidak terbuka | Izinkan akses kamera di Windows, atau pakai **QR image**. |
+| File backup tidak terbuka | Pastikan password benar dan file `.banuaauth` tidak rusak atau berubah. |
+| Lupa master password | Vault lama tidak bisa dibuka. Tutup aplikasi, ganti nama file `%LOCALAPPDATA%\app.banua.authenticator\banua.sqlite3` (jangan dihapus), buka lagi, buat vault baru, lalu restore dari file backup. Tanpa backup, daftarkan ulang 2FA di tiap layanan. |
