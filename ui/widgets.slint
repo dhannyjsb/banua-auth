@@ -43,17 +43,18 @@ component Press inherits Rectangle {
     out property <bool> focused <=> focus.has-focus;
     callback activated;
     forward-focus: focus;
-    touch := TouchArea {
-        enabled: root.enabled;
-        mouse-cursor: pointer;
-        clicked => { root.activated(); }
-    }
     focus := FocusScope {
         enabled: root.enabled;
         key-pressed(event) => {
             if (event.text == Key.Return || event.text == " ") { root.activated(); return accept; }
             reject
         }
+    }
+    // Must stay above the FocusScope, which otherwise takes the first click just to gain focus.
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.activated(); }
     }
 }
 
