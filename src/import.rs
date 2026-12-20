@@ -23,6 +23,73 @@ pub(crate) struct Migration {
     #[prost(int32, tag = "5")]
     id: i32,
 }
+
+/// Google's side of the format. Its newer exports use tag 8 for an ID, where `Account`
+/// keeps our own period, so their entries must not be decoded as `Account`.
+#[derive(Message)]
+#[prost(skip_debug)]
+struct GoogleAccount {
+    #[prost(bytes = "vec", tag = "1")]
+    secret: Vec<u8>,
+    #[prost(string, tag = "2")]
+    name: String,
+    #[prost(string, tag = "3")]
+    issuer: String,
+    #[prost(int32, tag = "4")]
+    algorithm: i32,
+    #[prost(int32, tag = "5")]
+    digits: i32,
+    #[prost(int32, tag = "6")]
+    kind: i32,
+    #[prost(int64, tag = "7")]
+    counter: i64,
+}
+impl std::fmt::Debug for GoogleAccount {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str("GoogleAccount(redacted)")
+    }
+}
+#[derive(Message)]
+struct GoogleMigration {
+    #[prost(message, repeated, tag = "1")]
+    entries: Vec<GoogleAccount>,
+    #[prost(int32, tag = "2")]
+    version: i32,
+    #[prost(int32, tag = "3")]
+    size: i32,
+    #[prost(int32, tag = "4")]
+    index: i32,
+    #[prost(int32, tag = "5")]
+    id: i32,
+}
+impl From<GoogleMigration> for Migration {
+    fn from(m: GoogleMigration) -> Self {
+        Self {
+            entries: m
+                .entries
+                .into_iter()
+                .map(|a| Account {
+                    secret: a.secret,
+                    name: a.name,
+                    issuer: a.issuer,
+                    algorithm: a.algorithm,
+                    digits: a.digits,
+                    kind: a.kind,
+                    counter: a.counter,
+                    period: 30,
+                    category: String::new(),
+                    favorite: false,
+                    icon: String::new(),
+                })
+                .collect(),
+            version: m.version,
+            size: m.size,
+            index: m.index,
+            id: m.id,
+        }
+    }
+}
+
 fn labels(a: &mut Account, strict: bool) -> Reply<()> {
     if let Some((prefix, name)) = a.name.split_once(':') {
         if strict && !a.issuer.is_empty() && a.issuer != prefix.trim() {
@@ -72,8 +139,8 @@ pub(crate) fn parse(input: &str) -> Reply<Migration> {
                 .or_else(|_| BASE64_NOPAD.decode(encoded.as_bytes()))
                 .map_err(|_| INVALID)?,
         );
-        let mut m = Migration::decode(&bytes[..]).map_err(|_| INVALID)?;
-        if m.version != 1
+        let mut m = Migration::from(GoogleMigration::decode(&bytes[..]).map_err(|_| INVALID)?);
+        if !matches!(m.version, 1 | 2)
             || !(1..=64).contains(&m.size)
             || !(0..m.size).contains(&m.index)
             || m.entries.is_empty()
@@ -82,10 +149,6 @@ pub(crate) fn parse(input: &str) -> Reply<Migration> {
             return Err("Invalid migration version or batch");
         }
         for a in &mut m.entries {
-            a.period = 30;
-            a.category.clear();
-            a.favorite = false;
-            a.icon.clear();
             labels(a, false)?;
         }
         return Ok(m);

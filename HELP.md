@@ -60,7 +60,7 @@ Setelah vault baru dibuat, daftar akun masih kosong. Klik **Add** atau **Import 
 
 | Tombol | Kegunaan |
 | --- | --- |
-| **Scan with camera** | Membaca QR lewat webcam. Tunjukkan QR ke kamera, terbaca otomatis. Tidak ada foto yang disimpan. |
+| **Scan with camera** | Membaca QR lewat webcam. Tunjukkan QR ke kamera, terbaca otomatis. Keempat pojok QR dan tepi putihnya harus terlihat; kalau tidak terbaca, jauhkan HP. Tidak ada foto yang disimpan. |
 | **QR image** | Membaca QR dari file PNG atau JPEG (maksimal 10 MiB dan 4096 piksel per sisi). |
 | **Read from clipboard** | Membaca gambar QR yang sudah disalin, misalnya hasil screenshot. |
 | **Authenticator URI** lalu **Read URI** | Membaca teks yang diawali `otpauth://` atau tautan ekspor Google Authenticator. |

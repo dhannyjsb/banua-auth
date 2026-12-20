@@ -357,7 +357,7 @@ export component MainWindow inherits Window {
                     Image { width: parent.width; height: parent.height; source: root.scan-frame; image-fit: contain; }
                     if root.scan-frame.width == 0: Text { text: "Starting camera…"; color: white; }
                 }
-                Muted { text: "Hold the QR code in front of the camera. It is read automatically and no picture is saved."; horizontal-alignment: center; }
+                Muted { text: "Keep all four corners of the QR code and its white border inside the picture. If it does not read, move the phone further away. No picture is saved."; horizontal-alignment: center; }
                 Btn { text: "Cancel"; clicked => { root.scan-stop(); } }
             }
 

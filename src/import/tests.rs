@@ -75,3 +75,23 @@ fn multipart_atomic_duplicate_detection() {
     assert_eq!(rows[0].1.period, 30);
     assert_eq!(rows[0].1.secret[0], 0);
 }
+
+#[test]
+fn google_export_with_account_ids() {
+    // One entry carrying the string field 8 that newer Google exports add.
+    let mut entry = vec![0x0a, 10];
+    entry.extend_from_slice(b"1234567890");
+    entry.extend_from_slice(&[0x12, 4]);
+    entry.extend_from_slice(b"demo");
+    entry.extend_from_slice(&[0x20, 1, 0x28, 1, 0x30, 2, 0x42, 3]);
+    entry.extend_from_slice(b"abc");
+    let mut bytes = vec![0x0a, entry.len() as u8];
+    bytes.extend_from_slice(&entry);
+    bytes.extend_from_slice(&[0x10, 2, 0x18, 1]);
+    let mut url = Url::parse("otpauth-migration://offline").unwrap();
+    url.query_pairs_mut()
+        .append_pair("data", &BASE64.encode(&bytes));
+    let m = parse(url.as_str()).unwrap();
+    assert_eq!((m.entries.len(), m.entries[0].period), (1, 30));
+    assert_eq!(m.entries[0].name, "demo");
+}

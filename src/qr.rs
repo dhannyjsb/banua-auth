@@ -3,14 +3,22 @@ use image::{GrayImage, ImageFormat, ImageReader, Limits};
 use std::io::{Cursor, Read};
 use zeroize::{Zeroize, Zeroizing};
 
+/// ZXing's reader: copes with camera blur, glare, size and mirrored pictures.
 pub(crate) fn decode(gray: GrayImage) -> Reply<Zeroizing<String>> {
-    let mut prepared = rqrr::PreparedImage::prepare(gray);
-    let grids = prepared.detect_grids();
-    if grids.len() != 1 {
-        return Err("Use one clear QR code per image");
-    }
-    let (_, text) = grids[0].decode().map_err(|_| "Could not read QR code")?;
-    Ok(Zeroizing::new(text))
+    let (width, height) = gray.dimensions();
+    let mut hints = rxing::DecodeHints {
+        TryHarder: Some(true),
+        ..Default::default()
+    };
+    rxing::helpers::detect_in_luma_with_hints(
+        gray.into_raw(),
+        width,
+        height,
+        Some(rxing::BarcodeFormat::QR_CODE),
+        &mut hints,
+    )
+    .map(|found| Zeroizing::new(found.getText().to_owned()))
+    .map_err(|_| "Could not read QR code")
 }
 
 pub fn file(path: &std::path::Path) -> Reply<Zeroizing<String>> {
@@ -73,4 +81,14 @@ fn qr_png() {
     img.write_to(&mut png, ImageFormat::Png).unwrap();
     assert_eq!(read(png.get_ref()).unwrap().as_str(), text);
     assert!(read(b"not png").is_err());
+}
+#[test]
+fn reads_a_mirrored_code() {
+    let text = "otpauth://totp/demo?secret=JBSWY3DPEHPK3PXP";
+    let mut image = qrcode::QrCode::new(text)
+        .unwrap()
+        .render::<image::Luma<u8>>()
+        .build();
+    image::imageops::flip_horizontal_in_place(&mut image);
+    assert_eq!(decode(image).unwrap().as_str(), text);
 }
