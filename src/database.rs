@@ -66,6 +66,18 @@ INSERT INTO desktop VALUES(1,'Ctrl+Shift+O',15);
 PRAGMA user_version=4;",
         )?;
     }
+    tx.execute_batch(
+        "CREATE TABLE IF NOT EXISTS cloud(
+id INTEGER PRIMARY KEY CHECK(id=1),
+nonce BLOB NOT NULL CHECK(length(nonce)=12),
+ciphertext BLOB NOT NULL
+) STRICT;
+CREATE TABLE IF NOT EXISTS pin(
+id INTEGER PRIMARY KEY CHECK(id=1),
+fails INTEGER NOT NULL,
+retry_at INTEGER NOT NULL
+) STRICT;",
+    )?;
     tx.commit()?;
     Ok(())
 }

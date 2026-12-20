@@ -3,7 +3,7 @@ use image::{GrayImage, ImageFormat, ImageReader, Limits};
 use std::io::{Cursor, Read};
 use zeroize::{Zeroize, Zeroizing};
 
-fn decode(gray: GrayImage) -> Reply<Zeroizing<String>> {
+pub(crate) fn decode(gray: GrayImage) -> Reply<Zeroizing<String>> {
     let mut prepared = rqrr::PreparedImage::prepare(gray);
     let grids = prepared.detect_grids();
     if grids.len() != 1 {

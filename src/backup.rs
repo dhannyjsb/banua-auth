@@ -31,6 +31,11 @@ fn encode(rows: &[(String, Account)], password: &SecretString) -> Reply<Vec<u8>>
     if rows.is_empty() {
         return Err("Add an account before creating a backup");
     }
+    encode_any(rows, password)
+}
+
+/// Sync may store a vault with no accounts; a backup file may not.
+pub(crate) fn encode_any(rows: &[(String, Account)], password: &SecretString) -> Reply<Vec<u8>> {
     if rows.len() > 1000 {
         return Err(INVALID);
     }
@@ -90,7 +95,15 @@ fn parse_rows(mut data: &[u8]) -> Reply<Vec<Account>> {
     Ok(out)
 }
 
-fn decode(mut file: Vec<u8>, password: &SecretString) -> Reply<Vec<Account>> {
+fn decode(file: Vec<u8>, password: &SecretString) -> Reply<Vec<Account>> {
+    let accounts = decode_any(file, password)?;
+    if accounts.is_empty() {
+        return Err(INVALID);
+    }
+    Ok(accounts)
+}
+
+pub(crate) fn decode_any(mut file: Vec<u8>, password: &SecretString) -> Reply<Vec<Account>> {
     if !(HEADER + 18..=MAX_FILE).contains(&file.len()) || !file.starts_with(MAGIC) {
         return Err(INVALID);
     }
@@ -102,6 +115,9 @@ fn decode(mut file: Vec<u8>, password: &SecretString) -> Reply<Vec<Account>> {
     Aes256Gcm::new((&*key).into())
         .decrypt_in_place(Nonce::from_slice(&file[26..HEADER]), &file, &mut *body)
         .map_err(|_| AUTH)?;
+    if body[..] == [0, 0] {
+        return Ok(vec![]);
+    }
     parse_rows(&body)
 }
 

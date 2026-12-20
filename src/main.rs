@@ -2,7 +2,9 @@
 
 mod accounts;
 mod backup;
+mod camera;
 mod clipboard;
+mod cloud;
 mod crypto;
 mod database;
 mod engine;
@@ -10,6 +12,7 @@ mod import;
 mod platform;
 mod qr;
 mod repository;
+mod sync;
 mod system;
 mod vault;
 
@@ -18,7 +21,15 @@ use global_hotkey::{hotkey::HotKey, GlobalHotKeyEvent, GlobalHotKeyManager, HotK
 use repository::Repository;
 use secrecy::SecretString;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
-use std::{cell::RefCell, path::PathBuf, sync::OnceLock, time::Duration};
+use std::{
+    cell::RefCell,
+    path::PathBuf,
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        OnceLock,
+    },
+    time::Duration,
+};
 use tray_icon::{
     menu::{Menu, MenuEvent, MenuItem},
     MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent,
@@ -47,6 +58,8 @@ struct State {
     last_input: u32,
     ticks: u32,
     notice_until: u32,
+    /// Codes already read into the pending import, so the camera looks past them.
+    scanned: Vec<Zeroizing<String>>,
 }
 thread_local!(static STATE: RefCell<State> = RefCell::default());
 fn with<T>(f: impl FnOnce(&mut State) -> T) -> T {
@@ -256,6 +269,7 @@ fn sync_lock(ui: &MainWindow) {
     if unlocked {
         go(ui, "accounts");
         load_settings(ui);
+        start_sync();
     } else {
         go(ui, "gate");
         ui.set_mode(repo().mode().unwrap_or_default().into());
@@ -290,6 +304,32 @@ fn load_settings(ui: &MainWindow) {
     ui.set_timeout(timeout as i32);
     ui.set_startup(system::startup_enabled());
     ui.set_registered(with(|s| s.hotkey.is_some()));
+    ui.set_cloud_available(cloud::configured());
+    ui.set_cloud_connected(sync::connected(&repo()));
+    ui.set_mode(repo().mode().unwrap_or_default().into());
+}
+
+/// Sync quietly in the background; only linked vaults do anything.
+fn start_sync() {
+    if !sync::connected(&repo()) {
+        return;
+    }
+    std::thread::spawn(|| {
+        let result = sync::run(&repo());
+        let _ = slint::invoke_from_event_loop(move || synced(result));
+    });
+}
+fn synced(result: Reply<bool>) {
+    let Some(ui) = main_window() else { return };
+    match result {
+        Ok(true) => {
+            reload();
+            notice(&ui, "Synced");
+        }
+        Ok(false) => {}
+        Err(e) if vault::session().active.is_some() => ui.set_error(e.into()),
+        Err(_) => {}
+    }
 }
 
 fn register(shortcut: &str) -> Reply<()> {
@@ -326,7 +366,7 @@ fn unlock(label: &'static str, setup: bool, password: Option<SecretString>) {
             } else if setup {
                 "Could not create vault. Restart to check its status."
             } else {
-                "Could not unlock. Check your password and Windows account."
+                "Could not unlock. Check your password or PIN. After 5 wrong PINs, wait a minute."
             };
             if label == "main" {
                 if let Some(ui) = main_window() {
@@ -478,7 +518,63 @@ fn import_from(ui: &MainWindow, source: &str, input: Zeroizing<String>) {
     );
 }
 
+/// Show the camera until it reads a code, then treat it like pasted text.
+fn scan(ui: &MainWindow) {
+    static PENDING: AtomicBool = AtomicBool::new(false);
+    if session_stamp().is_err() {
+        return;
+    }
+    let id = camera::begin();
+    let back = ui.get_screen();
+    ui.set_scan_frame(slint::Image::default());
+    ui.set_scan_return(back.clone());
+    go(ui, "scan");
+    let skip = with(|s| s.scanned.clone());
+    let weak = ui.as_weak();
+    std::thread::spawn(move || {
+        let frames = weak.clone();
+        let result = camera::scan(id, &skip, |frame| {
+            // Drop frames while the window is still drawing the last one.
+            if PENDING.swap(true, Ordering::SeqCst) {
+                return;
+            }
+            let sent = frames.upgrade_in_event_loop(move |ui| {
+                PENDING.store(false, Ordering::SeqCst);
+                if camera::current(id) {
+                    ui.set_scan_frame(slint::Image::from_rgb8(
+                        slint::SharedPixelBuffer::clone_from_slice(
+                            &frame.rgb,
+                            frame.width,
+                            frame.height,
+                        ),
+                    ));
+                }
+            });
+            if sent.is_err() {
+                PENDING.store(false, Ordering::SeqCst);
+            }
+        });
+        let _ = weak.upgrade_in_event_loop(move |ui| {
+            if !camera::current(id) {
+                return;
+            }
+            camera::stop();
+            ui.set_scan_frame(slint::Image::default());
+            go(&ui, &back);
+            match result {
+                Ok(Some(text)) => {
+                    with(|s| s.scanned.push(text.clone()));
+                    import_from(&ui, "text", Zeroizing::new(text.trim().to_owned()));
+                }
+                Ok(None) => {}
+                Err(e) => ui.set_error(e.into()),
+            }
+        });
+    });
+}
+
 fn cancel_import() {
+    with(|s| s.scanned.clear());
     let mut state = vault::session();
     state.import_generation = state.import_generation.wrapping_add(1);
     state.import = None;
@@ -492,6 +588,7 @@ fn change(ui: &MainWindow, id: &str, operation: Change) -> bool {
         Ok(()) => {
             ui.set_error("".into());
             reload();
+            start_sync();
             true
         }
         Err(e) => {
@@ -618,6 +715,11 @@ fn tick() {
         }
     }
     sync_lock(&ui);
+    // Leaving the scan screen for any reason, including a lock, releases the camera.
+    if ui.get_screen() != "scan" && ui.get_scan_frame().size().width > 0 {
+        ui.set_scan_frame(slint::Image::default());
+        camera::stop();
+    }
     if ticks % 4 == 0 {
         let visible = ui.window().is_visible() && ui.get_screen() == "accounts";
         if visible || with(|s| s.quick.is_some()) {
@@ -642,6 +744,11 @@ fn wire(ui: &MainWindow) {
     }
     on!(on_unlock, |ui, first, second, protect| {
         let setup = ui.get_mode() == "setup";
+        if ui.get_mode() == "pin" {
+            ui.set_error("".into());
+            unlock("main", false, Some(SecretString::from(first.to_string())));
+            return;
+        }
         let needed = ui.get_mode() == "password" || (setup && protect);
         let value = Zeroizing::new(first.to_string());
         if needed && (value.chars().count() < 12 || value.len() > 1024) {
@@ -772,12 +879,21 @@ fn wire(ui: &MainWindow) {
                 go(&ui, "accounts");
                 reload();
                 notice(&ui, format!("{verb} {count}"));
+                start_sync();
             }
             Err(e) => ui.set_error(e.into()),
         }
     });
     on!(on_import_source, |ui, source, input| {
         import_from(&ui, &source, Zeroizing::new(input.to_string()));
+    });
+    on!(on_scan_start, |ui| {
+        scan(&ui);
+    });
+    on!(on_scan_stop, |ui| {
+        camera::stop();
+        ui.set_scan_frame(slint::Image::default());
+        go(&ui, &ui.get_scan_return());
     });
     on!(on_import_manual, |ui,
                            issuer,
@@ -903,6 +1019,59 @@ fn wire(ui: &MainWindow) {
                 ui.set_error("".into());
                 load_settings(&ui);
                 notice(&ui, "Saved");
+            }
+            Err(e) => ui.set_error(e.into()),
+        }
+    });
+    on!(on_cloud_connect, |ui, password, confirm| {
+        if password != confirm {
+            ui.set_error("Passwords do not match.".into());
+            return;
+        }
+        let password = SecretString::from(password.to_string());
+        background(
+            &ui,
+            move || sync::connect(&repo(), password),
+            |ui, result| match result {
+                Ok(_) => {
+                    load_settings(ui);
+                    reload();
+                    notice(ui, "Google sync is on");
+                }
+                Err(e) => ui.set_error(e.into()),
+            },
+        );
+    });
+    on!(on_cloud_sync, |ui| {
+        background(
+            &ui,
+            || sync::run(&repo()),
+            |ui, result| match result {
+                Ok(_) => {
+                    reload();
+                    notice(ui, "Synced");
+                }
+                Err(e) => ui.set_error(e.into()),
+            },
+        );
+    });
+    on!(on_cloud_disconnect, |ui| {
+        match sync::disconnect(&repo()) {
+            Ok(()) => load_settings(&ui),
+            Err(e) => ui.set_error(e.into()),
+        }
+    });
+    on!(on_set_pin, |ui, pin, confirm| {
+        if pin != confirm || !repository::valid_pin(&pin) {
+            ui.set_error("Enter the same 6 to 12 digits twice.".into());
+            return;
+        }
+        let result = with_key("main", |key| Ok(repo().set_pin(key, &pin)?));
+        match result {
+            Ok(()) => {
+                load_settings(&ui);
+                ui.set_error("".into());
+                notice(&ui, "PIN set");
             }
             Err(e) => ui.set_error(e.into()),
         }

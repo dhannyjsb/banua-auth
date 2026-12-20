@@ -62,6 +62,10 @@ export component MainWindow inherits Window {
     in property <bool> startup;
     in property <string> shortcut;
     in property <bool> registered;
+    in property <image> scan-frame;
+    in-out property <string> scan-return;
+    in property <bool> cloud-available;
+    in property <bool> cloud-connected;
     in-out property <int> shortcut-mod;
     in-out property <int> shortcut-key: 14;
     property <int> theme;
@@ -83,6 +87,8 @@ export component MainWindow inherits Window {
     callback cancel-preview();
     callback confirm-preview();
     callback import-source(string, string);
+    callback scan-start();
+    callback scan-stop();
     callback import-manual(string, string, string, int, int, int, string);
     callback export-backup(string, string);
     callback restore-backup(string);
@@ -90,10 +96,15 @@ export component MainWindow inherits Window {
     callback set-startup(bool);
     callback set-shortcut(string);
     callback set-theme(int);
+    callback cloud-connect(string, string);
+    callback cloud-sync();
+    callback cloud-disconnect();
+    callback set-pin(string, string);
 
     function back() {
         if (root.busy) { return; }
         if (root.screen == "preview") { root.cancel-preview(); }
+        else if (root.screen == "scan") { root.scan-stop(); }
         else if (root.screen == "backup") { root.navigate("settings"); }
         else if (root.screen != "gate") { root.navigate("accounts"); }
     }
@@ -142,12 +153,13 @@ export component MainWindow inherits Window {
                 Muted {
                     text: gate.setup ? "Your accounts are encrypted on this PC. You can restore a backup after setup."
                         : root.mode == "password" ? "Enter your master password to unlock this vault."
+                        : root.mode == "pin" ? "Enter your PIN to unlock this vault."
                         : "Use your signed-in Windows account to unlock.";
                 }
                 protect := Toggle { visible: gate.setup; checked: true; text: "Use a master password"; }
                 first := Secret {
-                    visible: root.mode == "password" || (gate.setup && protect.checked);
-                    label: "Master password";
+                    visible: root.mode == "password" || root.mode == "pin" || (gate.setup && protect.checked);
+                    label: root.mode == "pin" ? "PIN" : "Master password";
                     placeholder: gate.setup ? "12 or more characters" : "";
                     enabled: !root.busy;
                     accepted => { if (!gate.setup) { root.unlock(self.text, "", protect.checked); self.text = ""; } }
@@ -295,7 +307,8 @@ export component MainWindow inherits Window {
                     if !add.manual: VerticalLayout {
                         spacing: 12px;
                         Muted { text: "In Google Authenticator, choose Transfer accounts → Export accounts. Read each QR code separately."; }
-                        Btn { text: "QR image"; kind: 1; has-icon: true; icon: @image-url("icons/image.svg"); enabled: !root.busy; clicked => { root.import-source("file", ""); } }
+                        Btn { text: "Scan with camera"; kind: 1; has-icon: true; icon: @image-url("icons/camera.svg"); enabled: !root.busy; clicked => { root.scan-start(); } }
+                        Btn { text: "QR image"; has-icon: true; icon: @image-url("icons/image.svg"); enabled: !root.busy; clicked => { root.import-source("file", ""); } }
                         Btn { text: "Read from clipboard"; has-icon: true; icon: @image-url("icons/clipboard.svg"); enabled: !root.busy; clicked => { root.import-source("clipboard", ""); } }
                         uri := Secret { label: "Authenticator URI"; placeholder: "otpauth://…"; }
                         Btn { text: "Read URI"; enabled: !root.busy && uri.text != ""; clicked => { root.import-source("text", uri.text); uri.text = ""; } }
@@ -332,6 +345,22 @@ export component MainWindow inherits Window {
                 }
             }
 
+            if root.screen == "scan": VerticalLayout {
+                padding: 16px;
+                spacing: 12px;
+                Title { text: "Scan QR code"; }
+                Rectangle {
+                    vertical-stretch: 1;
+                    border-radius: 12px;
+                    background: black;
+                    clip: true;
+                    Image { width: parent.width; height: parent.height; source: root.scan-frame; image-fit: contain; }
+                    if root.scan-frame.width == 0: Text { text: "Starting camera…"; color: white; }
+                }
+                Muted { text: "Hold the QR code in front of the camera. It is read automatically and no picture is saved."; horizontal-alignment: center; }
+                Btn { text: "Cancel"; clicked => { root.scan-stop(); } }
+            }
+
             if root.screen == "preview": VerticalLayout {
                 padding: 16px;
                 spacing: 10px;
@@ -352,6 +381,7 @@ export component MainWindow inherits Window {
                         }
                     }
                 }
+                if !root.preview-ready: Btn { text: "Scan next with camera"; enabled: !root.busy; clicked => { root.scan-start(); } }
                 if !root.preview-ready: Btn { text: "Read next QR image"; enabled: !root.busy; clicked => { root.import-source("file", ""); } }
                 if !root.preview-ready: Btn { text: "Read next from clipboard"; enabled: !root.busy; clicked => { root.import-source("clipboard", ""); } }
                 if root.preview-ready: Btn {
@@ -395,6 +425,53 @@ export component MainWindow inherits Window {
                     alignment: start;
                     Title { text: "Settings"; }
                     Btn { text: "Backup & restore"; has-icon: true; icon: @image-url("icons/archive.svg"); clicked => { root.navigate("backup"); } }
+                    Card {
+                        VerticalLayout {
+                            padding: 14px;
+                            spacing: 8px;
+                            Body { text: "Google sync"; font-weight: 700; font-size: 15px; }
+                            if !root.cloud-available: Muted { text: "Not set up in this build. See README, Google sync."; }
+                            if root.cloud-available && !root.cloud-connected: VerticalLayout {
+                                spacing: 8px;
+                                Muted { text: "Your accounts are encrypted with a sync password before upload. Use the same one on every PC."; }
+                                sync-password := Secret { label: "Sync password"; placeholder: "12 or more characters"; enabled: !root.busy; }
+                                sync-confirm := Secret { label: "Confirm sync password"; enabled: !root.busy; }
+                                Btn {
+                                    kind: 1; enabled: !root.busy;
+                                    text: root.busy ? "Waiting for your browser…" : "Sign in with Google";
+                                    clicked => {
+                                        root.cloud-connect(sync-password.text, sync-confirm.text);
+                                        sync-password.text = "";
+                                        sync-confirm.text = "";
+                                    }
+                                }
+                            }
+                            if root.cloud-available && root.cloud-connected: VerticalLayout {
+                                spacing: 8px;
+                                Muted { text: "On. Syncs after unlocking and after every change."; }
+                                Btn { text: "Sync now"; enabled: !root.busy; clicked => { root.cloud-sync(); } }
+                                Btn { text: "Disconnect"; kind: 2; enabled: !root.busy; clicked => { root.cloud-disconnect(); } }
+                            }
+                        }
+                    }
+                    Card {
+                        VerticalLayout {
+                            padding: 14px;
+                            spacing: 8px;
+                            Body { text: root.mode == "pin" ? "Change PIN" : "Unlock with a PIN"; font-weight: 700; font-size: 15px; }
+                            Muted { text: root.mode == "password" ? "A PIN replaces your master password on this PC." : "Stays on this PC. It is never uploaded."; }
+                            pin := Secret { label: "New PIN"; placeholder: "6 to 12 digits"; }
+                            pin-again := Secret { label: "Repeat PIN"; }
+                            Btn {
+                                text: "Set PIN";
+                                clicked => {
+                                    root.set-pin(pin.text, pin-again.text);
+                                    pin.text = "";
+                                    pin-again.text = "";
+                                }
+                            }
+                        }
+                    }
                     Card {
                         VerticalLayout {
                             padding: 14px;
@@ -484,7 +561,7 @@ export component MainWindow inherits Window {
                 HorizontalLayout {
                     padding-left: 16px;
                     padding-right: 16px;
-                    Muted { text: "Offline · v" + root.version; vertical-alignment: center; wrap: no-wrap; }
+                    Muted { text: (root.cloud-connected ? "Google sync" : "Offline") + " · v" + root.version; vertical-alignment: center; wrap: no-wrap; }
                     Muted {
                         text: root.screen == "accounts" && root.notice != "" ? root.notice : root.screen == "gate" ? "Windows DPAPI" : root.shortcut;
                         horizontal-alignment: right; vertical-alignment: center;
@@ -535,9 +612,9 @@ export component QuickWindow inherits Window {
             padding: 12px;
             spacing: 8px;
             gate-password := Secret {
-                visible: !root.unlocked && root.mode == "password";
+                visible: !root.unlocked && (root.mode == "password" || root.mode == "pin");
                 height: self.visible ? self.preferred-height : 0px;
-                label: "Master password";
+                label: root.mode == "pin" ? "PIN" : "Master password";
                 enabled: !root.busy;
                 accepted => { root.unlock(self.text); self.text = ""; }
             }

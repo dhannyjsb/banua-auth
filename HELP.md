@@ -31,7 +31,7 @@ Vault adalah brankas terenkripsi tempat akun Anda disimpan. Layar ini muncul saa
 | **Use a master password** nonaktif | Vault terbuka lewat akun Windows yang sedang login. Siapa pun yang memakai sesi Windows Anda bisa membukanya. |
 | Ikon mata | Menampilkan atau menyembunyikan password yang diketik. |
 
-**Penting:** password dan jenis perlindungan belum bisa diganti atau dipulihkan.
+**Penting:** password tidak bisa dipulihkan. Perlindungan hanya bisa diganti ke PIN (lihat [PIN](#pin)).
 
 ## 2. Membuka dan mengunci
 
@@ -60,6 +60,7 @@ Setelah vault baru dibuat, daftar akun masih kosong. Klik **Add** atau **Import 
 
 | Tombol | Kegunaan |
 | --- | --- |
+| **Scan with camera** | Membaca QR lewat webcam. Tunjukkan QR ke kamera, terbaca otomatis. Tidak ada foto yang disimpan. |
 | **QR image** | Membaca QR dari file PNG atau JPEG (maksimal 10 MiB dan 4096 piksel per sisi). |
 | **Read from clipboard** | Membaca gambar QR yang sudah disalin, misalnya hasil screenshot. |
 | **Authenticator URI** lalu **Read URI** | Membaca teks yang diawali `otpauth://` atau tautan ekspor Google Authenticator. |
@@ -171,6 +172,21 @@ Password backup **tidak bisa direset**. Simpan terpisah dari file-nya.
 
 Untuk akun HOTP, angka counter mengikuti saat backup dibuat. Jika kode ditolak, sinkronkan ulang di layanan terkait.
 
+### Sinkron Google (opsional)
+
+Akun yang sama bisa muncul di beberapa PC. Vault dienkripsi dengan password sinkron sebelum diunggah ke folder tersembunyi di Google Drive Anda.
+
+1. Di PC pertama, buka **Settings → Google sync**, buat password sinkron (minimal 12 karakter), lalu klik **Sign in with Google** dan setujui di browser.
+2. Di PC lain, jalankan aplikasi, buat vault, lalu masuk dengan akun Google dan password sinkron yang sama.
+
+Sinkron berjalan setelah vault dibuka dan setelah ada perubahan. Tambah, edit, dan hapus ikut tersinkron, urutan akun tidak. **Disconnect** hanya memutus PC itu; file di Drive tetap ada.
+
+Simpan kode pemulihan Gmail di luar aplikasi ini. Jika kode 2FA Gmail hanya ada di Banua, Anda bisa terkunci dari keduanya.
+
+### PIN
+
+Di **Settings → Unlock with a PIN**, buat PIN 6 sampai 12 angka. PIN hanya berlaku di PC itu dan menggantikan master password. Setelah 5 kali salah, hanya bisa dicoba sekali per menit. PIN lebih lemah daripada password panjang: orang yang menguasai akun Windows Anda masih bisa menebaknya di luar aplikasi.
+
 ## 9. Tray Windows
 
 | Tindakan | Hasil |
@@ -184,6 +200,7 @@ Untuk akun HOTP, angka counter mengikuti saat backup dibuat. Jika kode ditolak, 
 
 | Masalah | Solusi |
 | --- | --- |
+| Kamera tidak terbuka | Izinkan di **Windows Settings → Privacy & security → Camera**, tutup aplikasi lain yang memakai kamera, atau pakai **QR image**. |
 | Kode ditolak layanan | Sinkronkan jam Windows (**Settings → Time & language → Date & time → Sync now**). |
 | Kode HOTP ditolak | Klik **Next** sekali, atau sinkronkan ulang di layanan. |
 | Pintasan tidak bekerja | Aplikasi lain mungkin memakainya. Ganti di **Settings**. |

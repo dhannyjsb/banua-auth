@@ -170,6 +170,14 @@ pub fn insert(db: &Connection, key: &Key, account: &Account) -> Result<(), Failu
     db.execute("INSERT INTO entries(id,position,nonce,ciphertext) SELECT ?,coalesce(max(position),0)+1,?,? FROM entries",params![id,r.nonce,r.ciphertext])?;
     Ok(())
 }
+pub fn replace(db: &Connection, key: &Key, id: &str, account: &Account) -> Result<(), Failure> {
+    let r = account.seal(key, id)?;
+    db.execute(
+        "UPDATE entries SET nonce=?,ciphertext=? WHERE id=?",
+        params![r.nonce, r.ciphertext, id],
+    )?;
+    Ok(())
+}
 fn now() -> Result<u64, Failure> {
     Ok(SystemTime::now()
         .duration_since(UNIX_EPOCH)

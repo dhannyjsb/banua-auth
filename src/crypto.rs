@@ -65,6 +65,17 @@ pub fn create(password: Option<&SecretString>) -> Result<(Envelope, Key), Failur
     Ok((Envelope { salt, wrapped }, key))
 }
 
+/// Re-protect an open vault's key.
+pub fn wrap(key: &Key, password: &SecretString) -> Result<Envelope, Failure> {
+    let salt = random::<16>()?.to_vec();
+    let extra = entropy(Some(password), Some(&salt))?;
+    let wrapped = dpapi(key.expose_secret(), &*extra, true)?.to_vec();
+    Ok(Envelope {
+        salt: Some(salt),
+        wrapped,
+    })
+}
+
 pub fn unwrap_key(env: &Envelope, password: Option<&SecretString>) -> Result<Key, Failure> {
     let extra = entropy(password, env.salt.as_deref())?;
     let raw = dpapi(&env.wrapped, &*extra, false)?;

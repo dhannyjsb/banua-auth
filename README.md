@@ -1,6 +1,6 @@
 # Banua Authenticator
 
-Offline TOTP and HOTP authenticator for Windows x64, written in Rust with a [Slint](https://slint.dev) interface. Accounts are stored in an encrypted local vault and can be moved with a password protected backup.
+Offline-first TOTP and HOTP authenticator for Windows x64, written in Rust with a [Slint](https://slint.dev) interface. Accounts are stored in an encrypted local vault and can be moved with a password protected backup.
 
 User guide with screenshots (Indonesian): [HELP.md](HELP.md).
 
@@ -15,6 +15,19 @@ cargo test                 # tests
 ```
 
 Debug builds accept BANUA_DATA_DIR to use a throwaway data folder. Release builds always use %LOCALAPPDATA%\app.banua.authenticator\banua.sqlite3.
+
+## Google sync (optional)
+
+The app works offline. With sync on, the vault is encrypted with your sync password (Argon2id, AES-256-GCM) and kept in the hidden app folder of your Google Drive. It syncs after unlocking and after each change.
+
+To enable it in your own build:
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), create a project and enable **Google Drive API**.
+2. Under **Google Auth Platform**, set up the consent screen (External), add the scope `drive.appdata`, then publish the app. In testing mode the sign-in expires after 7 days.
+3. Under **Clients**, create a client of type **Desktop app** and download its JSON.
+4. Save it as `google_client.json` in this folder and build again. It is ignored by git.
+
+Keep a Gmail recovery code outside Banua, or losing access to Gmail also locks you out of the synced copy. Order changes are not synced.
 
 ## Layout
 

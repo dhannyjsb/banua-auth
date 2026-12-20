@@ -3,5 +3,6 @@
 *.log
 *.sqlite3*
 *.banuaauth
+/google_client.json
 .env*
 /.remember/
