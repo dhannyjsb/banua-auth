@@ -4,6 +4,8 @@ Banua Authenticator menyimpan akun verifikasi dua langkah (2FA) di komputer Anda
 
 > Gambar di panduan ini memakai data contoh. Versi aplikasi saat ini masih versi pengembangan, jadi simpan selalu authenticator lama dan kode pemulihan dari tiap layanan.
 
+Aplikasi ini satu file, `banua-authenticator.exe`, tanpa installer. Simpan di folder tetap, lalu jalankan.
+
 ## Daftar isi
 
 1. [Membuat vault](#1-membuat-vault)
@@ -25,8 +27,8 @@ Vault adalah brankas terenkripsi tempat akun Anda disimpan. Layar ini muncul saa
 
 | Pilihan | Kegunaan |
 | --- | --- |
-| **Use a master password** dicentang | Vault hanya terbuka dengan password buatan Anda (minimal 12 karakter). Disarankan. |
-| **Use a master password** tidak dicentang | Vault terbuka lewat akun Windows yang sedang login. Siapa pun yang memakai sesi Windows Anda bisa membukanya. |
+| **Use a master password** aktif | Vault hanya terbuka dengan password buatan Anda (minimal 12 karakter). Disarankan. |
+| **Use a master password** nonaktif | Vault terbuka lewat akun Windows yang sedang login. Siapa pun yang memakai sesi Windows Anda bisa membukanya. |
 | Ikon mata | Menampilkan atau menyembunyikan password yang diketik. |
 
 **Penting:** password dan jenis perlindungan belum bisa diganti atau dipulihkan.
@@ -58,10 +60,9 @@ Setelah vault baru dibuat, daftar akun masih kosong. Klik **Add** atau **Import 
 
 | Tombol | Kegunaan |
 | --- | --- |
-| **Scan with camera** | Membaca QR lewat webcam. Arahkan QR, lalu klik **Read QR code**. |
 | **QR image** | Membaca QR dari file PNG atau JPEG (maksimal 10 MiB dan 4096 piksel per sisi). |
-| **Clipboard** | Membaca gambar QR yang sudah disalin, misalnya hasil screenshot. |
-| **Paste authenticator URI** lalu **Read** | Membaca teks yang diawali `otpauth://` atau tautan ekspor Google Authenticator. |
+| **Read from clipboard** | Membaca gambar QR yang sudah disalin, misalnya hasil screenshot. |
+| **Authenticator URI** lalu **Read URI** | Membaca teks yang diawali `otpauth://` atau tautan ekspor Google Authenticator. |
 
 Pindah dari Google Authenticator: di HP, pilih **Transfer accounts → Export accounts**, lalu baca setiap QR satu per satu. Semua bagian harus terbaca sebelum bisa diimpor.
 
@@ -84,7 +85,7 @@ Pakai cara ini jika layanan memberi kunci berupa teks.
 
 <img src="docs/help/import-preview.png" width="360" alt="Import preview">
 
-Tidak ada akun yang tersimpan sebelum Anda menyetujuinya. Akun dengan kunci yang sama ditandai **Duplicate key** dan dilewati. Klik **Import** untuk menyimpan atau **Cancel import** untuk membatalkan.
+Tidak ada akun yang tersimpan sebelum Anda menyetujuinya. Akun dengan kunci yang sama ditandai **Duplicate key** dan dilewati. Klik **Import** untuk menyimpan atau **Cancel** untuk membatalkan.
 
 ## 4. Memakai kode
 
@@ -92,14 +93,14 @@ Tidak ada akun yang tersimpan sebelum Anda menyetujuinya. Akun dengan kunci yang
 
 | Bagian | Kegunaan |
 | --- | --- |
-| Angka kode | Klik untuk menyalin. Tempel di halaman login. Clipboard dibersihkan otomatis setelah 15 detik (bisa diubah). |
-| Lingkaran angka | Sisa detik sebelum kode TOTP berganti. Berubah warna saat tinggal 5 detik. |
+| Angka kode atau ikon salin | Klik untuk menyalin. Tempel di halaman login. Clipboard dibersihkan otomatis setelah 15 detik (bisa diubah). |
+| Angka detik dan garis waktu | Sisa waktu sebelum kode TOTP berganti. Berubah warna saat tinggal 5 detik. |
 | **Next** | Khusus HOTP. Klik sekali setelah kode dipakai untuk membuat kode berikutnya. |
 | Bintang | Menandai akun favorit. |
 | Pensil | Mengubah akun. |
 | Ikon mata | Menyembunyikan atau menampilkan semua kode, berguna saat berbagi layar. |
 | **Search accounts** | Mencari nama, layanan, atau kategori. Pintasan: `Ctrl+F`. |
-| **All** | Menyaring: semua, favorit, atau kategori tertentu. |
+| **All**, **Favorites**, kategori | Menyaring: semua, favorit, atau kategori tertentu. |
 | **Add** | Menambah akun. |
 
 ## 5. Mengubah dan menghapus akun
@@ -136,9 +137,8 @@ Klik ikon **pengaturan** di kanan atas.
 | --- | --- |
 | **Backup & restore** | Mencadangkan atau memulihkan akun. |
 | **Appearance** | Tema **System**, **Light**, atau **Dark**. Kembali ke System setelah vault dikunci. |
-| **Show RFC examples** | Menampilkan kode contoh publik untuk uji coba. Bukan akun asli. |
 | **Clear clipboard** | Berapa lama kode yang disalin tetap ada: 5 sampai 120 detik. |
-| **Start in tray at sign-in** | Menjalankan aplikasi di tray saat login Windows. Hanya bisa diatur dari aplikasi hasil build, bukan mode pengembangan. |
+| **Start in tray at sign-in** | Menjalankan aplikasi di tray saat login Windows. Jika file aplikasi dipindahkan, aktifkan ulang pengaturan ini. |
 | **Quick Authenticator** | Mengganti pintasan keyboard. Pilih kombinasi dan huruf, lalu **Apply**. |
 
 ## 8. Backup dan restore
@@ -160,7 +160,7 @@ Password backup **tidak bisa direset**. Simpan terpisah dari file-nya.
 
 <img src="docs/help/restore.png" width="360" alt="Restore">
 
-1. Di komputer baru, instal aplikasi dan buat vault.
+1. Di komputer baru, jalankan `banua-authenticator.exe` dan buat vault.
 2. Buka **Settings → Backup & restore → Restore**.
 3. Masukkan password backup, lalu klik **Choose backup and preview** dan pilih file.
 
@@ -187,6 +187,5 @@ Untuk akun HOTP, angka counter mengikuti saat backup dibuat. Jika kode ditolak, 
 | Kode ditolak layanan | Sinkronkan jam Windows (**Settings → Time & language → Date & time → Sync now**). |
 | Kode HOTP ditolak | Klik **Next** sekali, atau sinkronkan ulang di layanan. |
 | Pintasan tidak bekerja | Aplikasi lain mungkin memakainya. Ganti di **Settings**. |
-| Kamera tidak terbuka | Izinkan akses kamera di Windows, atau pakai **QR image**. |
 | File backup tidak terbuka | Pastikan password benar dan file `.banuaauth` tidak rusak atau berubah. |
 | Lupa master password | Vault lama tidak bisa dibuka. Tutup aplikasi, ganti nama file `%LOCALAPPDATA%\app.banua.authenticator\banua.sqlite3` (jangan dihapus), buka lagi, buat vault baru, lalu restore dari file backup. Tanpa backup, daftarkan ulang 2FA di tiap layanan. |

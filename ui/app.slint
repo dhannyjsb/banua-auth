@@ -1,0 +1,589 @@
+import { ComboBox, ListView, ScrollView, Palette } from "std-widgets.slint";
+import { Theme, Label, Muted, Body, Title, ErrorText, Card, Icon, Btn, IconBtn, Input, Field, Secret, Chip, Segmented, Toggle } from "widgets.slint";
+
+export struct AccountRow {
+    id: string,
+    title: string,
+    subtitle: string,
+    initial: string,
+    code: string,
+    remaining: int,
+    period: int,
+    hotp: bool,
+    counter: string,
+    favorite: bool,
+    tint: int,
+}
+export struct PreviewRow { title: string, detail: string, duplicate: bool }
+export struct EditForm { id: string, issuer: string, name: string, category: string, icon: string, detail: string }
+
+component Avatar inherits Rectangle {
+    in property <string> initial;
+    in property <int> tint;
+    property <color> ink: tint == 1 ? (Theme.dark ? #65dfc6 : #087d70)
+        : tint == 2 ? (Theme.dark ? #ffb675 : #b95611)
+        : tint == 3 ? (Theme.dark ? #7cc4ff : #1668b5)
+        : tint == 4 ? (Theme.dark ? #ff9ec4 : #b02a68)
+        : Theme.accent;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: root.ink.with-alpha(0.16);
+    Text { text: root.initial; color: root.ink; font-weight: 700; font-size: 17px; }
+}
+
+export component MainWindow inherits Window {
+    title: "Banua Authenticator";
+    icon: @image-url("banua.svg");
+    preferred-width: 400px;
+    preferred-height: 720px;
+    min-width: 360px;
+    min-height: 460px;
+    background: Theme.back;
+    default-font-size: 14px;
+
+    // gate, accounts, add, preview, edit, settings, backup
+    in-out property <string> screen: "gate";
+    in property <string> version;
+    in property <string> mode;
+    in property <bool> busy;
+    in property <string> error;
+    in property <string> notice;
+    in property <[AccountRow]> accounts;
+    in property <[string]> filters: ["All", "Favorites"];
+    in property <int> total;
+    in property <[PreviewRow]> preview;
+    in property <string> preview-summary;
+    in property <bool> preview-ready;
+    in property <bool> restoring;
+    in property <int> preview-new;
+    in property <EditForm> editing;
+    in property <int> timeout: 15;
+    in property <bool> startup;
+    in property <string> shortcut;
+    in property <bool> registered;
+    in-out property <int> shortcut-mod;
+    in-out property <int> shortcut-key: 14;
+    property <int> theme;
+    in-out property <bool> hidden-codes;
+    in-out property <string> query;
+    in-out property <int> filter-index;
+
+    callback unlock(string, string, bool);
+    callback lock();
+    callback search();
+    callback copy(string);
+    callback favorite(string);
+    callback advance(string, string);
+    callback open-edit(string);
+    callback save-edit(string, string, string, string);
+    callback move-account(string);
+    callback delete-account();
+    callback navigate(string);
+    callback cancel-preview();
+    callback confirm-preview();
+    callback import-source(string, string);
+    callback import-manual(string, string, string, int, int, int, string);
+    callback export-backup(string, string);
+    callback restore-backup(string);
+    callback set-timeout(int);
+    callback set-startup(bool);
+    callback set-shortcut(string);
+    callback set-theme(int);
+
+    function back() {
+        if (root.busy) { return; }
+        if (root.screen == "preview") { root.cancel-preview(); }
+        else if (root.screen == "backup") { root.navigate("settings"); }
+        else if (root.screen != "gate") { root.navigate("accounts"); }
+    }
+
+    forward-focus: keys;
+    keys := FocusScope {
+        capture-key-pressed(event) => {
+            if (event.text == Key.Escape) { root.back(); return accept; }
+            reject
+        }
+        VerticalLayout {
+            // Header
+            Rectangle {
+                height: 60px;
+                background: Theme.surface;
+                HorizontalLayout {
+                    padding: 12px;
+                    padding-left: 18px;
+                    spacing: 10px;
+                    VerticalLayout { alignment: center; Image { source: @image-url("banua.svg"); width: 32px; height: 32px; } }
+                    Body { text: "Banua Authenticator"; font-size: 16px; font-weight: 700; vertical-alignment: center; horizontal-stretch: 1; }
+                    if root.screen != "gate": IconBtn { label: "Lock"; icon: @image-url("icons/lock.svg"); clicked => { root.lock(); } }
+                    if root.screen != "gate": IconBtn {
+                        enabled: !root.busy;
+                        label: root.screen == "accounts" ? "Settings" : "Back";
+                        icon: root.screen == "accounts" ? @image-url("icons/settings.svg") : @image-url("icons/back.svg");
+                        clicked => { if (root.screen == "accounts") { root.navigate("settings"); } else { root.back(); } }
+                    }
+                }
+            }
+            Rectangle { height: 1px; background: Theme.border; }
+
+            if root.screen == "gate": gate := VerticalLayout {
+                padding: 40px;
+                spacing: 14px;
+                alignment: center;
+                property <bool> setup: root.mode == "setup";
+                HorizontalLayout {
+                    alignment: start;
+                    Rectangle {
+                        width: 52px; height: 52px; border-radius: 15px; background: Theme.hover;
+                        Icon { source: @image-url("icons/lock.svg"); colorize: Theme.accent; width: 26px; height: 26px; }
+                    }
+                }
+                Title { text: gate.setup ? "Create your vault" : "Vault locked"; }
+                Muted {
+                    text: gate.setup ? "Your accounts are encrypted on this PC. You can restore a backup after setup."
+                        : root.mode == "password" ? "Enter your master password to unlock this vault."
+                        : "Use your signed-in Windows account to unlock.";
+                }
+                protect := Toggle { visible: gate.setup; checked: true; text: "Use a master password"; }
+                first := Secret {
+                    visible: root.mode == "password" || (gate.setup && protect.checked);
+                    label: "Master password";
+                    placeholder: gate.setup ? "12 or more characters" : "";
+                    enabled: !root.busy;
+                    accepted => { if (!gate.setup) { root.unlock(self.text, "", protect.checked); self.text = ""; } }
+                }
+                second := Secret {
+                    visible: gate.setup && protect.checked;
+                    label: "Confirm password";
+                    enabled: !root.busy;
+                }
+                if gate.setup: Muted { text: protect.checked ? "Keep this password safe. It can't be changed or recovered in this version." : "Anyone using your Windows session can open this vault."; }
+                if root.error != "": ErrorText { text: root.error; }
+                Btn {
+                    kind: 1;
+                    enabled: !root.busy;
+                    text: root.busy ? "Please wait…" : gate.setup ? "Create vault" : "Unlock vault";
+                    clicked => {
+                        root.unlock(first.text, second.text, protect.checked);
+                        first.text = "";
+                        second.text = "";
+                    }
+                }
+                Muted { text: "Locks on minimize, Windows lock or 5 minutes of inactivity."; font-size: 12px; }
+            }
+
+            if root.screen == "accounts": VerticalLayout {
+                padding: 16px;
+                padding-bottom: 0px;
+                spacing: 12px;
+                HorizontalLayout {
+                    height: 40px;
+                    spacing: 8px;
+                    Title { text: "Accounts"; horizontal-stretch: 1; }
+                    VerticalLayout { alignment: center; IconBtn {
+                        label: root.hidden-codes ? "Show codes" : "Hide codes";
+                        icon: root.hidden-codes ? @image-url("icons/eye-off.svg") : @image-url("icons/eye.svg");
+                        clicked => { root.hidden-codes = !root.hidden-codes; }
+                    } }
+                    Btn { text: "Add"; kind: 1; has-icon: true; icon: @image-url("icons/plus.svg"); clicked => { root.navigate("add"); } }
+                }
+                if root.total > 0: Input {
+                    placeholder: "Search accounts";
+                    has-icon: true;
+                    icon: @image-url("icons/search.svg");
+                    text <=> root.query;
+                    edited => { root.search(); }
+                }
+                if root.total > 0: Flickable {
+                    height: 32px;
+                    content-width: max(self.width, chips.preferred-width);
+                    chips := HorizontalLayout {
+                        spacing: 4px;
+                        alignment: start;
+                        for name[index] in root.filters: Chip {
+                            text: name;
+                            selected: index == root.filter-index;
+                            clicked => { root.filter-index = index; root.search(); }
+                        }
+                    }
+                }
+                if root.error != "": ErrorText { text: root.error; }
+                if root.total == 0: VerticalLayout {
+                    vertical-stretch: 1;
+                    alignment: center;
+                    spacing: 14px;
+                    HorizontalLayout { alignment: center; Icon { source: @image-url("icons/shield-plus.svg"); colorize: Theme.accent; width: 52px; height: 52px; } }
+                    Body { text: "Add your first account"; font-size: 18px; font-weight: 700; horizontal-alignment: center; }
+                    Muted { text: "Choose a QR image, paste an authenticator URI or enter a setup key."; horizontal-alignment: center; }
+                }
+                if root.total > 0: ListView {
+                    for a in root.accounts: Rectangle {
+                        height: 124px;
+                        Card {
+                            y: 0;
+                            height: parent.height - 10px;
+                            VerticalLayout {
+                                padding: 12px;
+                                padding-left: 14px;
+                                padding-bottom: 8px;
+                                spacing: 6px;
+                                HorizontalLayout {
+                                    spacing: 10px;
+                                    Avatar { initial: a.initial; tint: a.tint; }
+                                    VerticalLayout {
+                                        horizontal-stretch: 1;
+                                        alignment: center;
+                                        Body { text: a.title; font-size: 15px; font-weight: 700; overflow: elide; }
+                                        Text { text: a.subtitle; color: Theme.muted; font-size: 12px; overflow: elide; }
+                                    }
+                                    IconBtn {
+                                        label: "Favorite";
+                                        icon: a.favorite ? @image-url("icons/star-filled.svg") : @image-url("icons/star.svg");
+                                        tint: a.favorite ? Theme.accent : Theme.muted;
+                                        clicked => { root.favorite(a.id); }
+                                    }
+                                    IconBtn { label: "Edit"; icon: @image-url("icons/pen.svg"); clicked => { root.open-edit(a.id); } }
+                                }
+                                HorizontalLayout {
+                                    spacing: 8px;
+                                    TouchArea {
+                                        width: code.preferred-width;
+                                        mouse-cursor: pointer;
+                                        clicked => { root.copy(a.id); }
+                                        code := Text {
+                                            text: root.hidden-codes ? "••• •••" : a.code;
+                                            font-family: "Consolas";
+                                            font-size: 30px; font-weight: 700; color: Theme.accent; vertical-alignment: center;
+                                        }
+                                    }
+                                    IconBtn { label: "Copy"; icon: @image-url("icons/copy.svg"); tint: Theme.accent; clicked => { root.copy(a.id); } }
+                                    Rectangle { horizontal-stretch: 1; }
+                                    if !a.hotp: Text { text: a.remaining + "s"; color: a.remaining <= 5 ? Theme.urgent : Theme.muted; vertical-alignment: center; font-weight: 700; }
+                                    if a.hotp: Btn { text: "Next #" + a.counter; kind: 2; has-icon: true; icon: @image-url("icons/next.svg"); clicked => { root.advance(a.id, a.counter); } }
+                                }
+                                // Time left in the current TOTP period.
+                                Rectangle {
+                                    height: 3px;
+                                    border-radius: 2px;
+                                    background: a.hotp ? transparent : Theme.border;
+                                    if !a.hotp: Rectangle {
+                                        x: 0;
+                                        width: parent.width * a.remaining / max(1, a.period);
+                                        border-radius: 2px;
+                                        background: a.remaining <= 5 ? Theme.urgent : Theme.accent;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if root.screen == "add": ScrollView {
+                add := VerticalLayout {
+                    padding: 16px;
+                    spacing: 12px;
+                    alignment: start;
+                    property <bool> manual;
+                    Title { text: "Add accounts"; }
+                    Segmented {
+                        model: ["QR or URI", "Manual key"];
+                        current: add.manual ? 1 : 0;
+                        selected(index) => { add.manual = index == 1; }
+                    }
+                    if root.error != "": ErrorText { text: root.error; }
+                    if !add.manual: VerticalLayout {
+                        spacing: 12px;
+                        Muted { text: "In Google Authenticator, choose Transfer accounts → Export accounts. Read each QR code separately."; }
+                        Btn { text: "QR image"; kind: 1; has-icon: true; icon: @image-url("icons/image.svg"); enabled: !root.busy; clicked => { root.import-source("file", ""); } }
+                        Btn { text: "Read from clipboard"; has-icon: true; icon: @image-url("icons/clipboard.svg"); enabled: !root.busy; clicked => { root.import-source("clipboard", ""); } }
+                        uri := Secret { label: "Authenticator URI"; placeholder: "otpauth://…"; }
+                        Btn { text: "Read URI"; enabled: !root.busy && uri.text != ""; clicked => { root.import-source("text", uri.text); uri.text = ""; } }
+                        Muted { text: "Images and keys stay on this device. Remove exported QR images and clipboard history after use."; font-size: 12px; }
+                    }
+                    if add.manual: VerticalLayout {
+                        spacing: 10px;
+                        issuer := Field { label: "Issuer (optional)"; placeholder: "GitHub"; }
+                        account := Field { label: "Account name"; placeholder: "you@example.com"; }
+                        secret := Secret { label: "Base32 secret key"; }
+                        HorizontalLayout {
+                            spacing: 10px;
+                            VerticalLayout {
+                                spacing: 6px;
+                                horizontal-stretch: 1;
+                                Label { text: "Type"; }
+                                kind := Segmented { model: ["TOTP", "HOTP"]; selected(index) => { number.text = index == 0 ? "30" : "0"; } }
+                            }
+                            VerticalLayout {
+                                spacing: 6px;
+                                horizontal-stretch: 1;
+                                Label { text: "Digits"; }
+                                digits := Segmented { model: ["6", "8"]; }
+                            }
+                        }
+                        Label { text: "Algorithm"; }
+                        algorithm := Segmented { model: ["SHA1", "SHA256", "SHA512"]; }
+                        number := Field { label: kind.current == 0 ? "Period (seconds)" : "Starting counter"; text: "30"; input-type: InputType.number; }
+                        Btn {
+                            text: "Preview account"; kind: 1; enabled: !root.busy;
+                            clicked => { root.import-manual(issuer.text, account.text, secret.text, kind.current, algorithm.current, digits.current, number.text); }
+                        }
+                    }
+                }
+            }
+
+            if root.screen == "preview": VerticalLayout {
+                padding: 16px;
+                spacing: 10px;
+                Title { text: root.restoring ? "Restore preview" : "Import preview"; }
+                Body { text: root.preview-summary; font-weight: 700; }
+                if root.error != "": ErrorText { text: root.error; }
+                ListView {
+                    for row in root.preview: Rectangle {
+                        height: 66px;
+                        Card {
+                            y: 0;
+                            height: parent.height - 8px;
+                            VerticalLayout {
+                                padding: 10px;
+                                Body { text: row.title; font-weight: 700; overflow: elide; }
+                                Text { text: row.duplicate ? row.detail + " · duplicate, skipped" : row.detail; color: row.duplicate ? Theme.urgent : Theme.muted; font-size: 12px; }
+                            }
+                        }
+                    }
+                }
+                if !root.preview-ready: Btn { text: "Read next QR image"; enabled: !root.busy; clicked => { root.import-source("file", ""); } }
+                if !root.preview-ready: Btn { text: "Read next from clipboard"; enabled: !root.busy; clicked => { root.import-source("clipboard", ""); } }
+                if root.preview-ready: Btn {
+                    kind: 1; has-icon: true; icon: @image-url("icons/shield.svg"); enabled: !root.busy && root.preview-new > 0;
+                    text: (root.restoring ? "Restore " : "Import ") + root.preview-new + " account(s)";
+                    clicked => { root.confirm-preview(); }
+                }
+                Btn { text: "Cancel"; kind: 2; clicked => { root.cancel-preview(); } }
+            }
+
+            if root.screen == "edit": ScrollView {
+                edit := VerticalLayout {
+                    padding: 16px;
+                    spacing: 10px;
+                    alignment: start;
+                    property <bool> removing;
+                    Title { text: "Edit account"; }
+                    Muted { text: root.editing.detail; }
+                    e-issuer := Field { label: "Issuer"; text: root.editing.issuer; }
+                    e-name := Field { label: "Name"; text: root.editing.name; }
+                    category := Field { label: "Category"; text: root.editing.category; }
+                    badge := Field { label: "Custom icon (emoji or initials)"; text: root.editing.icon; }
+                    if root.error != "": ErrorText { text: root.error; }
+                    if root.notice != "": Muted { text: root.notice; }
+                    Btn { text: "Save changes"; kind: 1; clicked => { root.save-edit(e-issuer.text, e-name.text, category.text, badge.text); } }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Btn { text: "Move up"; horizontal-stretch: 1; has-icon: true; icon: @image-url("icons/up.svg"); clicked => { root.move-account("up"); } }
+                        Btn { text: "Move down"; horizontal-stretch: 1; has-icon: true; icon: @image-url("icons/down.svg"); clicked => { root.move-account("down"); } }
+                    }
+                    if !edit.removing: Btn { text: "Delete account"; kind: 3; has-icon: true; icon: @image-url("icons/trash.svg"); clicked => { edit.removing = true; } }
+                    if edit.removing: Text { text: "Deleting this key can lock you out. Make sure you have another way to sign in."; color: Theme.urgent; wrap: word-wrap; }
+                    if edit.removing: Btn { text: "Permanently delete account"; kind: 3; clicked => { root.delete-account(); } }
+                }
+            }
+
+            if root.screen == "settings": ScrollView {
+                VerticalLayout {
+                    padding: 16px;
+                    spacing: 12px;
+                    alignment: start;
+                    Title { text: "Settings"; }
+                    Btn { text: "Backup & restore"; has-icon: true; icon: @image-url("icons/archive.svg"); clicked => { root.navigate("backup"); } }
+                    Card {
+                        VerticalLayout {
+                            padding: 14px;
+                            spacing: 8px;
+                            Label { text: "Appearance"; }
+                            Segmented {
+                                model: ["System", "Light", "Dark"];
+                                current: root.theme;
+                                selected(index) => { root.theme = index; root.set-theme(index); }
+                            }
+                            Label { text: "Clear clipboard after"; }
+                            Segmented {
+                                property <[int]> seconds: [5, 15, 30, 60, 120];
+                                model: ["5s", "15s", "30s", "60s", "120s"];
+                                current: root.timeout == 5 ? 0 : root.timeout == 30 ? 2 : root.timeout == 60 ? 3 : root.timeout == 120 ? 4 : 1;
+                                selected(index) => { root.set-timeout(self.seconds[index]); }
+                            }
+                            Toggle { text: "Start in tray at sign-in"; checked: root.startup; toggled => { root.set-startup(self.checked); } }
+                        }
+                    }
+                    Card {
+                        VerticalLayout {
+                            padding: 14px;
+                            spacing: 8px;
+                            Body { text: "Quick Authenticator"; font-weight: 700; font-size: 15px; }
+                            Muted { text: root.registered ? "Current shortcut: " + root.shortcut : "Shortcut unavailable. Choose another."; }
+                            Segmented { model: ["Ctrl+Shift", "Ctrl+Alt", "Alt+Shift"]; current <=> root.shortcut-mod; }
+                            HorizontalLayout {
+                                spacing: 8px;
+                                letter := ComboBox {
+                                    horizontal-stretch: 1;
+                                    model: ["A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z"];
+                                    current-index <=> root.shortcut-key;
+                                }
+                                Btn {
+                                    text: "Apply"; kind: 1;
+                                    clicked => { root.set-shortcut((root.shortcut-mod == 1 ? "Ctrl+Alt" : root.shortcut-mod == 2 ? "Alt+Shift" : "Ctrl+Shift") + "+" + letter.current-value); }
+                                }
+                            }
+                        }
+                    }
+                    if root.error != "": ErrorText { text: root.error; }
+                    if root.notice != "": Muted { text: root.notice; }
+                }
+            }
+
+            if root.screen == "backup": ScrollView {
+                backup := VerticalLayout {
+                    padding: 16px;
+                    spacing: 12px;
+                    alignment: start;
+                    property <bool> restore;
+                    Title { text: "Backup & restore"; }
+                    Segmented {
+                        model: ["Backup", "Restore"];
+                        current: backup.restore ? 1 : 0;
+                        enabled: !root.busy;
+                        selected(index) => { backup.restore = index == 1; }
+                    }
+                    Muted {
+                        text: backup.restore ? "Enter the password used to create the .banuaauth file. You can review the accounts before saving."
+                            : "Save all personal accounts to an encrypted .banuaauth file.";
+                    }
+                    password := Secret { label: "Backup password"; placeholder: backup.restore ? "" : "12 or more characters"; enabled: !root.busy; }
+                    confirm := Secret { visible: !backup.restore; label: "Confirm backup password"; enabled: !root.busy; }
+                    if !backup.restore: Muted { text: "The password cannot be reset. Choose a new filename for every backup."; font-size: 12px; }
+                    if root.error != "": ErrorText { text: root.error; }
+                    if root.notice != "": Muted { text: root.notice; }
+                    Btn {
+                        kind: 1; enabled: !root.busy;
+                        text: root.busy ? "Processing locally…" : backup.restore ? "Choose backup and preview" : "Choose where to save";
+                        clicked => {
+                            if (backup.restore) { root.restore-backup(password.text); }
+                            else { root.export-backup(password.text, confirm.text); }
+                            password.text = "";
+                            confirm.text = "";
+                        }
+                    }
+                }
+            }
+
+            // Footer
+            Rectangle { height: 1px; background: Theme.border; }
+            Rectangle {
+                height: 34px;
+                background: Theme.surface;
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    Muted { text: "Offline · v" + root.version; vertical-alignment: center; wrap: no-wrap; }
+                    Muted {
+                        text: root.screen == "accounts" && root.notice != "" ? root.notice : root.screen == "gate" ? "Windows DPAPI" : root.shortcut;
+                        horizontal-alignment: right; vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+
+    public function apply-theme(index: int) {
+        Palette.color-scheme = index == 1 ? ColorScheme.light : index == 2 ? ColorScheme.dark : ColorScheme.unknown;
+    }
+}
+
+export component QuickWindow inherits Window {
+    title: "Quick Authenticator";
+    icon: @image-url("banua.svg");
+    preferred-width: 410px;
+    preferred-height: 460px;
+    always-on-top: true;
+    background: Theme.back;
+    default-font-size: 14px;
+    in property <bool> unlocked;
+    in property <string> mode;
+    in property <bool> busy;
+    in property <string> error;
+    in property <[AccountRow]> accounts;
+    in-out property <string> query;
+    in-out property <int> selected;
+    callback unlock(string);
+    callback search();
+    callback copy(int);
+    callback dismiss();
+
+    public function focus-input() {
+        if (root.unlocked) { find.focus-field(); } else if (gate-password.visible) { gate-password.focus-field(); }
+    }
+    changed unlocked => { root.focus-input(); }
+
+    FocusScope {
+        capture-key-pressed(event) => {
+            if (event.text == Key.Escape) { root.dismiss(); return accept; }
+            if (event.text == Key.DownArrow && root.accounts.length > 0) { root.selected = mod(root.selected + 1, root.accounts.length); list.follow(); return accept; }
+            if (event.text == Key.UpArrow && root.accounts.length > 0) { root.selected = mod(root.selected + root.accounts.length - 1, root.accounts.length); list.follow(); return accept; }
+            reject
+        }
+        VerticalLayout {
+            padding: 12px;
+            spacing: 8px;
+            gate-password := Secret {
+                visible: !root.unlocked && root.mode == "password";
+                height: self.visible ? self.preferred-height : 0px;
+                label: "Master password";
+                enabled: !root.busy;
+                accepted => { root.unlock(self.text); self.text = ""; }
+            }
+            if !root.unlocked: Btn {
+                text: root.busy ? "Please wait…" : "Unlock";
+                kind: 1;
+                enabled: !root.busy;
+                clicked => { root.unlock(gate-password.text); gate-password.text = ""; }
+            }
+            find := Input {
+                visible: root.unlocked;
+                height: self.visible ? 42px : 0px;
+                placeholder: "Find an account";
+                has-icon: true;
+                icon: @image-url("icons/search.svg");
+                text <=> root.query;
+                edited => { root.selected = 0; root.search(); }
+                accepted => { root.copy(root.selected); }
+            }
+            if root.error != "": ErrorText { text: root.error; }
+            list := ListView {
+                function follow() {
+                    if (root.selected * 56px < -self.content-y) { self.content-y = -root.selected * 56px; }
+                    if ((root.selected + 1) * 56px > -self.content-y + self.visible-height) { self.content-y = self.visible-height - (root.selected + 1) * 56px; }
+                }
+                for a[index] in root.accounts: Rectangle {
+                    height: 56px;
+                    border-radius: 10px;
+                    background: index == root.selected ? Theme.accent.with-alpha(0.18) : transparent;
+                    HorizontalLayout {
+                        padding: 8px;
+                        spacing: 10px;
+                        Avatar { initial: a.initial; tint: a.tint; }
+                        VerticalLayout {
+                            alignment: center;
+                            horizontal-stretch: 1;
+                            Body { text: (a.favorite ? "★ " : "") + a.title; font-weight: 700; overflow: elide; }
+                            Text { text: a.subtitle; color: Theme.muted; font-size: 12px; overflow: elide; }
+                        }
+                        Text { text: a.code; font-size: 20px; font-weight: 700; color: Theme.accent; vertical-alignment: center; }
+                        Muted { width: 34px; text: a.hotp ? "#" + a.counter : a.remaining + "s"; vertical-alignment: center; }
+                    }
+                    TouchArea { mouse-cursor: pointer; clicked => { root.copy(index); } }
+                }
+            }
+            Muted { text: "↑ ↓ select · Enter copy · Esc close"; horizontal-alignment: center; font-size: 12px; }
+        }
+    }
+}

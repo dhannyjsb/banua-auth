@@ -1,0 +1,320 @@
+// Small themed controls. The std widgets follow the Windows accent colour, these follow Banua's.
+import { Palette } from "std-widgets.slint";
+
+export global Theme {
+    out property <bool> dark: Palette.color-scheme == ColorScheme.dark;
+    out property <color> accent: dark ? #b8acff : #5845ce;
+    out property <color> primary: #5947ce;
+    out property <color> primary-hover: #6a58e0;
+    out property <color> hover: dark ? #373251 : #eeebff;
+    out property <color> surface: dark ? #22232c : #ffffff;
+    out property <color> field: dark ? #1c1d26 : #ffffff;
+    out property <color> border: dark ? #373947 : #e3e4ee;
+    out property <color> field-border: dark ? #55586c : #b9bccd;
+    out property <color> muted: dark ? #adb1c4 : #62677b;
+    out property <color> text: dark ? #f5f4ff : #202137;
+    out property <color> urgent: dark ? #ff996b : #be4814;
+    out property <color> back: dark ? #171820 : #f7f8fc;
+}
+
+export component Label inherits Text { color: Theme.muted; font-size: 13px; }
+export component Muted inherits Text { color: Theme.muted; wrap: word-wrap; }
+export component Body inherits Text { color: Theme.text; }
+export component Title inherits Text { color: Theme.text; font-size: 24px; font-weight: 700; vertical-alignment: center; }
+export component ErrorText inherits Text { color: Theme.urgent; wrap: word-wrap; }
+
+export component Card inherits Rectangle {
+    background: Theme.surface;
+    border-color: Theme.border;
+    border-width: 1px;
+    border-radius: 16px;
+}
+
+export component Icon inherits Image {
+    width: 18px;
+    height: 18px;
+    colorize: Theme.text;
+}
+
+// Mouse and keyboard activation shared by every clickable control.
+component Press inherits Rectangle {
+    in property <bool> enabled: true;
+    out property <bool> hovered <=> touch.has-hover;
+    out property <bool> focused <=> focus.has-focus;
+    callback activated;
+    forward-focus: focus;
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.activated(); }
+    }
+    focus := FocusScope {
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") { root.activated(); return accept; }
+            reject
+        }
+    }
+}
+
+// kind: 0 secondary, 1 primary, 2 quiet, 3 danger
+export component Btn inherits Rectangle {
+    in property <string> text;
+    in property <image> icon;
+    in property <int> kind;
+    in property <bool> enabled: true;
+    in property <bool> has-icon;
+    callback clicked;
+    property <color> ink: root.kind == 1 ? white : root.kind == 3 ? Theme.urgent : Theme.text;
+
+    min-height: 40px;
+    min-width: row.min-width;
+    opacity: root.enabled ? 1 : 0.45;
+    forward-focus: press;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+
+    press := Press {
+        enabled: root.enabled;
+        border-radius: 10px;
+        background: root.kind == 1 ? (self.hovered ? Theme.primary-hover : Theme.primary)
+            : self.hovered ? Theme.hover
+            : root.kind == 0 ? Theme.surface : transparent;
+        border-width: self.focused ? 2px : root.kind == 0 ? 1px : 0px;
+        border-color: self.focused ? Theme.accent : Theme.border;
+        activated => { root.clicked(); }
+    }
+    row := HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        spacing: 8px;
+        alignment: center;
+        if root.has-icon: VerticalLayout { alignment: center; Icon { source: root.icon; colorize: root.ink; } }
+        Text { text: root.text; color: root.ink; font-weight: 600; vertical-alignment: center; accessible-role: none; }
+    }
+}
+
+export component IconBtn inherits Rectangle {
+    in property <string> label;
+    in property <image> icon;
+    in property <color> tint: Theme.muted;
+    in property <bool> enabled: true;
+    callback clicked;
+    width: 36px;
+    height: 36px;
+    opacity: root.enabled ? 1 : 0.45;
+    forward-focus: press;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+    press := Press {
+        enabled: root.enabled;
+        border-radius: 10px;
+        background: self.hovered ? Theme.hover : transparent;
+        border-width: self.focused ? 2px : 0px;
+        border-color: Theme.accent;
+        activated => { root.clicked(); }
+    }
+    Icon { source: root.icon; colorize: root.tint; }
+}
+
+export component Input inherits Rectangle {
+    in property <string> placeholder;
+    in property <string> label;
+    in property <InputType> input-type: InputType.text;
+    in property <bool> enabled: true;
+    in property <image> icon;
+    in property <bool> has-icon;
+    in property <length> trailing;
+    in-out property <string> text <=> edit.text;
+    callback accepted;
+    callback edited;
+    public function focus-field() { edit.focus(); }
+
+    height: 42px;
+    min-width: 80px;
+    border-radius: 10px;
+    background: Theme.field;
+    border-width: edit.has-focus ? 2px : 1px;
+    border-color: edit.has-focus ? Theme.accent : Theme.field-border;
+    opacity: root.enabled ? 1 : 0.55;
+
+    if root.has-icon: Icon { x: 12px; source: root.icon; colorize: Theme.muted; }
+    ContextMenuArea {
+        Menu {
+            MenuItem { title: "Paste"; activated => { edit.paste(); } }
+            MenuItem { title: "Copy"; activated => { edit.copy(); } }
+            MenuItem { title: "Select all"; activated => { edit.select-all(); } }
+        }
+    }
+    view := Rectangle {
+        x: root.has-icon ? 40px : 12px;
+        width: root.width - self.x - 12px - root.trailing;
+        clip: true;
+        if edit.text == "": Text {
+            x: 0;
+            width: view.width;
+            height: view.height;
+            text: root.placeholder;
+            color: Theme.muted;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        edit := TextInput {
+            property <length> scroll;
+            x: self.scroll;
+            width: max(view.width, self.preferred-width);
+            height: view.height;
+            vertical-alignment: center;
+            single-line: true;
+            color: Theme.text;
+            selection-background-color: Theme.primary;
+            selection-foreground-color: white;
+            input-type: root.input-type;
+            enabled: root.enabled;
+            accessible-label: root.label != "" ? root.label : root.placeholder;
+            accepted => { root.accepted(); }
+            edited => { root.edited(); }
+            // Keep the caret visible in long values.
+            cursor-position-changed(position) => {
+                if (position.x + self.scroll > view.width - 2px) { self.scroll = view.width - 2px - position.x; }
+                else if (position.x + self.scroll < 0px) { self.scroll = -position.x; }
+            }
+        }
+    }
+    // Declared last so it stays clickable above the text.
+    @children
+}
+
+export component Field inherits VerticalLayout {
+    in property <string> label;
+    in property <string> placeholder;
+    in property <InputType> input-type: InputType.text;
+    in property <bool> enabled: true;
+    in-out property <string> text <=> input.text;
+    callback accepted;
+    public function focus-field() { input.focus-field(); }
+    spacing: 6px;
+    Label { text: root.label; }
+    input := Input {
+        label: root.label;
+        placeholder: root.placeholder;
+        input-type: root.input-type;
+        enabled: root.enabled;
+        accepted => { root.accepted(); }
+    }
+}
+
+export component Secret inherits VerticalLayout {
+    in property <string> label;
+    in property <string> placeholder;
+    in property <bool> enabled: true;
+    in-out property <string> text <=> input.text;
+    property <bool> reveal;
+    callback accepted;
+    public function focus-field() { input.focus-field(); }
+    spacing: 6px;
+    Label { text: root.label; }
+    input := Input {
+        label: root.label;
+        placeholder: root.placeholder;
+        input-type: root.reveal && root.enabled ? InputType.text : InputType.password;
+        enabled: root.enabled;
+        trailing: 36px;
+        accepted => { root.accepted(); }
+        IconBtn {
+            x: parent.width - self.width - 3px;
+            y: (parent.height - self.height) / 2;
+            label: root.reveal ? "Hide" : "Show";
+            icon: root.reveal ? @image-url("icons/eye-off.svg") : @image-url("icons/eye.svg");
+            enabled: root.enabled;
+            clicked => { root.reveal = !root.reveal; }
+        }
+    }
+}
+
+export component Chip inherits Rectangle {
+    in property <string> text;
+    in property <bool> selected;
+    in property <bool> enabled: true;
+    callback clicked;
+    height: 32px;
+    min-width: caption.preferred-width + 22px;
+    opacity: root.enabled ? 1 : 0.45;
+    forward-focus: press;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-checkable: true;
+    accessible-checked: root.selected;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+    press := Press {
+        enabled: root.enabled;
+        border-radius: 8px;
+        background: root.selected ? Theme.hover : self.hovered ? Theme.hover.with-alpha(0.5) : transparent;
+        border-width: self.focused ? 2px : 0px;
+        border-color: Theme.accent;
+        activated => { root.clicked(); }
+    }
+    caption := Text { text: root.text; color: root.selected ? Theme.accent : Theme.muted; font-weight: root.selected ? 700 : 500; accessible-role: none; }
+}
+
+export component Segmented inherits Card {
+    in property <[string]> model;
+    in-out property <int> current;
+    in property <bool> enabled: true;
+    callback selected(int);
+    border-radius: 12px;
+    height: 40px;
+    HorizontalLayout {
+        padding: 4px;
+        spacing: 4px;
+        for item[index] in root.model: Chip {
+            horizontal-stretch: 1;
+            text: item;
+            enabled: root.enabled;
+            selected: index == root.current;
+            clicked => { root.current = index; root.selected(index); }
+        }
+    }
+}
+
+export component Toggle inherits HorizontalLayout {
+    in property <string> text;
+    in-out property <bool> checked;
+    callback toggled;
+    spacing: 12px;
+    function flip() { root.checked = !root.checked; root.toggled(); }
+    Body { text: root.text; vertical-alignment: center; horizontal-stretch: 1; wrap: word-wrap; }
+    VerticalLayout {
+        alignment: center;
+        Rectangle {
+            width: 42px;
+            height: 24px;
+            forward-focus: press;
+            accessible-role: checkbox;
+            accessible-label: root.text;
+            accessible-checkable: true;
+            accessible-checked: root.checked;
+            accessible-action-default => { root.flip(); }
+            press := Press {
+                border-radius: 12px;
+                background: root.checked ? Theme.primary : Theme.field-border;
+                border-width: self.focused ? 2px : 0px;
+                border-color: Theme.accent;
+                activated => { root.flip(); }
+            }
+            Rectangle {
+                width: 18px;
+                height: 18px;
+                border-radius: 9px;
+                background: white;
+                y: 3px;
+                x: root.checked ? 21px : 3px;
+                animate x { duration: 120ms; }
+            }
+        }
+    }
+}

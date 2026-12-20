@@ -1,11 +1,7 @@
-/dist
-/node_modules
-/src-tauri/target
-/src-tauri/gen
+/target
+/release/
 *.log
 *.sqlite3*
 *.banuaauth
 .env*
-/release/
-/logs/
 /.remember/
