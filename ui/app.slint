@@ -143,7 +143,7 @@ export component MainWindow inherits Window {
         VerticalLayout {
             // Header
             Rectangle {
-                height: 60px;
+                height: 44px;
                 background: Theme.surface;
                 TouchArea {
                     pointer-event(event) => {
@@ -151,29 +151,29 @@ export component MainWindow inherits Window {
                     }
                 }
                 HorizontalLayout {
-                    padding: 10px;
-                    padding-left: 18px;
-                    padding-right: 8px;
+                    padding: 6px;
+                    padding-left: 14px;
+                    padding-right: 6px;
                     spacing: 4px;
-                    VerticalLayout { alignment: center; Logo { } }
-                    Body { text: "Banua"; font-size: 16px; font-weight: 700; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
-                    if root.update-version != "" && root.screen != "gate": IconBtn {
+                    VerticalLayout { alignment: center; Logo { width: 26px; height: 26px; } }
+                    Body { text: "Banua"; font-size: 14px; font-weight: 700; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                    if root.update-version != "" && root.screen != "gate": IconBtn { width: 32px; height: 32px;
                         label: "Install update " + root.update-version;
                         icon: @image-url("icons/download.svg");
                         tint: Theme.accent;
                         enabled: !root.busy;
                         clicked => { root.install-update(); }
                     }
-                    if root.screen != "gate": IconBtn { label: "Lock"; icon: @image-url("icons/lock.svg"); clicked => { root.lock(); } }
-                    if root.screen != "gate": IconBtn {
+                    if root.screen != "gate": IconBtn { width: 32px; height: 32px; label: "Lock"; icon: @image-url("icons/lock.svg"); clicked => { root.lock(); } }
+                    if root.screen != "gate": IconBtn { width: 32px; height: 32px;
                         enabled: !root.busy;
                         label: root.screen == "accounts" ? "Settings" : "Back";
                         icon: root.screen == "accounts" ? @image-url("icons/settings.svg") : @image-url("icons/back.svg");
                         clicked => { if (root.screen == "accounts") { root.navigate("settings"); } else { root.back(); } }
                     }
-                    if root.screen != "gate": VerticalLayout { alignment: center; padding-left: 4px; padding-right: 4px; Rectangle { width: 1px; height: 20px; background: Theme.border; } }
-                    IconBtn { label: "Minimize"; icon: @image-url("icons/minus.svg"); clicked => { root.minimize(); } }
-                    IconBtn { label: "Close"; icon: @image-url("icons/x.svg"); clicked => { root.close-window(); } }
+                    if root.screen != "gate": VerticalLayout { alignment: center; padding-left: 4px; padding-right: 4px; Rectangle { width: 1px; height: 16px; background: Theme.border; } }
+                    IconBtn { width: 32px; height: 32px; label: "Minimize"; icon: @image-url("icons/minus.svg"); clicked => { root.minimize(); } }
+                    IconBtn { width: 32px; height: 32px; label: "Close"; icon: @image-url("icons/x.svg"); clicked => { root.close-window(); } }
                 }
             }
             Rectangle { height: 1px; background: Theme.border; }
