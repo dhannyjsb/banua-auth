@@ -1,100 +1,151 @@
+<div align="center">
+
+<img src="ui/logo/80.png" width="80" alt="Banua Authenticator logo">
+
 # Banua Authenticator
 
-Offline-first two-factor authenticator (TOTP and HOTP) for Windows, written in Rust with a [Slint](https://slint.dev) interface. Your accounts stay in an encrypted vault on your PC. Cloud sync, telemetry and update checks are optional.
+**Offline-first two-factor authenticator for Windows.**<br>
+Fast, private, and encrypted on your own PC.
 
-<img src="docs/help/accounts.png" width="320" alt="Account list">
+[![Release](https://img.shields.io/github/v/release/dhannyjsb/banua-auth?label=release&color=5b4bd5)](https://github.com/dhannyjsb/banua-auth/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-5b4bd5)](LICENSE)
+![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4?logo=windows&logoColor=white)
+![Rust](https://img.shields.io/badge/Rust-1.95%2B-b7410e?logo=rust&logoColor=white)
 
-User guide with screenshots (Indonesian): [HELP.md](HELP.md).
+[Download](https://github.com/dhannyjsb/banua-auth/releases/latest) ·
+[User guide (Indonesian)](HELP.md) ·
+[Build from source](#build-from-source)
 
-## Features
+<br>
 
-- TOTP and HOTP with SHA1, SHA256 and SHA512, 6 or 8 digits.
-- Import from `otpauth://` links, Google Authenticator export QR codes, QR images, the clipboard or the webcam.
-- Quick Authenticator popup on a global shortcut (Ctrl+Shift+O by default).
-- Master password or Windows-only protection, with optional PIN unlock.
-- Encrypted `.banuaauth` backups.
-- Optional Google Drive sync, end-to-end encrypted.
-- Tray icon, start at sign-in, light and dark themes.
-- Signed automatic updates from GitHub releases.
+<img src="docs/help/accounts.png" width="250" alt="Account list">&nbsp;&nbsp;
+<img src="docs/help/quick.png" width="300" alt="Quick Authenticator popup">&nbsp;&nbsp;
+<img src="docs/help/add.png" width="250" alt="Add accounts">
+
+</div>
+
+## Why Banua
+
+Most authenticators live on your phone. Banua puts your codes one shortcut away on the desktop. It does that without an account, and without sending your secrets anywhere unless you choose to.
+
+| | |
+| --- | --- |
+| 🔒 **Encrypted vault** | AES-256-GCM per account. The key is protected by Windows DPAPI, plus an optional master password (Argon2id). |
+| ⚡ **Quick Authenticator** | Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> anywhere, type, press <kbd>Enter</kbd>, and the code is copied. |
+| 📷 **Easy import** | `otpauth://` links, Google Authenticator export QR codes, QR images, the clipboard or your webcam. |
+| 🔢 **TOTP and HOTP** | SHA1, SHA256 and SHA512, with 6 or 8 digits. |
+| 💾 **Backups** | Password-protected `.banuaauth` files that also work on another PC. |
+| ☁️ **Google Drive sync** | Optional and end-to-end encrypted, stored in the app's hidden Drive folder. |
+| 🧹 **Clipboard cleanup** | Copied codes are cleared after 5 to 120 seconds. |
+| 🔄 **Signed updates** | An update is installed only if its Ed25519 signature checks out. |
+
+Other features: PIN unlock, auto-lock, a tray icon, start at sign-in, and light and dark themes.
 
 ## Install
 
-Download `BanuaAuthenticator-<version>-setup.exe` from [Releases](https://github.com/dhannyjsb/banua-auth/releases). It installs for the current user without administrator rights. Uninstalling keeps the vault in `%LOCALAPPDATA%\app.banua.authenticator`.
+1. Download **`BanuaAuthenticator-<version>-setup.exe`** from the [latest release](https://github.com/dhannyjsb/banua-auth/releases/latest).
+2. Run it. It installs for your user only, so no administrator rights are needed.
+3. Open Banua and choose a master password, or Windows-only protection.
 
-The installer is not code signed yet, so Windows SmartScreen may warn on first run.
+> [!NOTE]
+> The installer is not code signed yet, so Windows SmartScreen may show a warning. Choose **More info → Run anyway**.
 
-## Build
-
-Requires Windows x64, the MSVC C++ build tools with the Windows SDK, and Rust 1.95 or newer.
-
-```powershell
-cargo run                  # development build
-cargo test                 # tests
-.\scripts\release.ps1      # release\: exe, installer and checksums
-```
-
-The installer needs Inno Setup 6 (`winget install JRSoftware.InnoSetup`). Debug builds accept `BANUA_DATA_DIR` to use a throwaway data folder.
+Uninstalling keeps your vault in `%LOCALAPPDATA%\app.banua.authenticator`.
 
 ## Security
 
-- Each account is encrypted with AES-256-GCM under a random vault key, with the record ID as associated data.
-- The vault key is wrapped by Windows DPAPI; in password mode Argon2id of the master password is also required.
-- Backups and synced copies use Argon2id and AES-256-GCM and do not depend on DPAPI.
-- The vault locks on the lock button, minimize, Windows session changes, sleep and five minutes without input.
-- IDs, sort positions and record sizes are not hidden. The password and protection mode cannot be changed or recovered.
-- Without a master password, anyone using your signed-in Windows session can open the vault.
+- Each account is encrypted with **AES-256-GCM** under a random vault key, with the record ID as associated data.
+- The vault key is wrapped by **Windows DPAPI**. In password mode, **Argon2id** of the master password is also required.
+- Backups and synced copies use Argon2id and AES-256-GCM, so they do not depend on DPAPI.
+- The vault locks when you press the lock button, minimize the window, the Windows session changes or the PC sleeps, and after 5 minutes without input.
 
-This project has not had an independent security audit. Please report vulnerabilities privately through **Security → Report a vulnerability** on GitHub.
+> [!WARNING]
+> - The master password cannot be recovered or changed, so keep a backup.
+> - Without a master password, anyone signed in to your Windows account can open the vault.
+> - This project has not had an independent security audit.
 
-## Google sync (optional)
+To report a vulnerability, use **Security → Report a vulnerability** on GitHub rather than a public issue.
 
-With sync on, the vault is encrypted with your sync password and kept in the hidden app folder of your Google Drive. It syncs after unlocking and after each change. Order changes are not synced.
+## Build from source
 
-To enable it in your own build:
+Requirements: Windows x64, the [MSVC C++ build tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with the Windows SDK, and [Rust](https://rustup.rs) 1.95 or newer.
+
+```powershell
+git clone https://github.com/dhannyjsb/banua-auth
+cd banua-auth
+cargo run                  # development build
+cargo test                 # run the tests
+.\scripts\release.ps1      # exe, installer and checksums in release\
+```
+
+The installer needs [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`winget install JRSoftware.InnoSetup`). Debug builds accept `BANUA_DATA_DIR` to use a throwaway data folder.
+
+<details>
+<summary><b>Enable Google Drive sync in your build</b></summary>
+<br>
 
 1. In [Google Cloud Console](https://console.cloud.google.com/), create a project and enable **Google Drive API**.
-2. Under **Google Auth Platform**, set up the consent screen (External), add the scope `drive.appdata`, then publish the app. In testing mode the sign-in expires after 7 days.
+2. Under **Google Auth Platform**, set up the consent screen (External) and add the scope `drive.appdata`. Then publish the app; in testing mode, sign-in expires after 7 days.
 3. Under **Clients**, create a **Desktop app** client and download its JSON.
-4. Save it as `google_client.json` in the repository root and build again. It is ignored by git.
+4. Save it as `google_client.json` in the repository root and build again. The file is ignored by git.
 
-## Telemetry (optional)
+The order of accounts is not synced.
 
-Off by default; users turn it on in **Settings → Updates**. It sends a random install id, the app version, the OS, an event at each start, and the file and line of any crash to a self-hosted [Banua Telemetry](https://github.com/dhannyjsb/banua-telemetry) server. It never sends account data. Turning it off deletes the install id.
+</details>
 
-To enable it in your own build, save `{"url": "https://telemetry.example.com", "key": "PROJECT_KEY"}` as `telemetry.json` in the repository root and build again. It is ignored by git. Builds without it have no telemetry and do not show the setting.
+<details>
+<summary><b>Enable telemetry in your build</b></summary>
+<br>
 
-## Releases
+Telemetry is off by default. Users turn it on in **Settings → Updates**. It sends the following to a self-hosted [Banua Telemetry](https://github.com/dhannyjsb/banua-telemetry) server:
+- a random install ID
+- the app version and the OS
+- an event at each start
+- the file and line of any crash
 
-The app checks the latest GitHub release at start and from **Settings → Updates**. It installs an update only if `-setup.exe.sig` is a valid Ed25519 signature, by the key built into `src/update.rs`, over that installer and its version.
+It never sends account data. Turning it off deletes the install ID.
 
-Create the signing key once with `cargo run --bin banua-sign keygen`; it is saved to `%APPDATA%\Banua\update-signing.key`. Back it up and never commit it: without it no further update is accepted, and anyone holding it can ship software to every user. Forks must put their own public key in `src/update.rs`.
+To enable it, save the following as `telemetry.json` in the repository root and build again. The file is ignored by git, and builds without it don't show the setting.
 
-To release, raise `version` in Cargo.toml, run `scripts\release.ps1`, then:
+```json
+{ "url": "https://telemetry.example.com", "key": "PROJECT_KEY" }
+```
+
+</details>
+
+<details>
+<summary><b>Publish a release</b></summary>
+<br>
+
+The app checks the latest GitHub release when it starts and from **Settings → Updates**. It installs an update only if `-setup.exe.sig` is a valid Ed25519 signature over that installer and its version, made with the key built into `src/update.rs`.
+
+1. Create the signing key once with `cargo run --bin banua-sign keygen`. It is saved to `%APPDATA%\Banua\update-signing.key`. Back it up and **never commit it**. Forks must put their own public key in `src/update.rs`.
+2. Raise `version` in `Cargo.toml` and run `.\scripts\release.ps1`.
+3. Publish the release:
 
 ```powershell
 gh release create v0.3.0 release\BanuaAuthenticator-0.3.0-setup.exe release\BanuaAuthenticator-0.3.0-setup.exe.sig release\SHA256SUMS.txt
 ```
 
-## Project layout
+</details>
+
+### Project layout
 
 | Path | Contents |
 | --- | --- |
-| src/ | Vault, encryption, OTP engine, import, backup, sync, update and Windows integration |
-| src/bin/banua-sign.rs | Update signing tool |
-| ui/ | Slint screens, controls, logo and icons |
-| icons/ | Application icon |
-| scripts/ | Release build and installer script |
-| docs/help/ | Screenshots for HELP.md |
+| `src/` | Vault, encryption, OTP engine, import, backup, sync, update and Windows integration |
+| `src/bin/banua-sign.rs` | Update signing tool |
+| `ui/` | Slint screens, controls, logo and icons |
+| `scripts/` | Release build and installer script |
+| `docs/help/` | Screenshots for the user guide |
 
 ## Roadmap
 
-- Code signing.
-- Changing the vault password.
+- [ ] Code signing
+- [ ] Changing the vault password
 
 ## License
 
-[MIT](LICENSE). UI icons are from [Lucide](https://lucide.dev) (ISC).
+Released under the [MIT License](LICENSE). UI icons are from [Lucide](https://lucide.dev) (ISC). Built with [Slint](https://slint.dev) under the [Slint Royalty-free License](https://slint.dev/terms-and-conditions#royalty-free).
 
-Built with [Slint](https://slint.dev), used under the [Slint Royalty-free Desktop, Mobile, and Web Applications License](https://slint.dev/terms-and-conditions#royalty-free).
-
-[![Made with Slint](https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-light.svg)](https://slint.dev)
+<a href="https://slint.dev"><img src="https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-light.svg" height="48" alt="Made with Slint"></a>
