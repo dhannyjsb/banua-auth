@@ -191,9 +191,9 @@ export component MainWindow inherits Window {
 
             // Centered when it fits, scrollable when the window is too short.
             if root.screen == "gate": gate-scroll := ScrollView {
-              viewport-height: max(gate.preferred-height, self.visible-height);
+              content-height: max(gate.preferred-height, self.visible-height);
               gate := VerticalLayout {
-                height: gate-scroll.viewport-height;
+                height: gate-scroll.content-height;
                 padding: 32px;
                 padding-bottom: 20px;
                 property <bool> setup: root.mode == "setup";
