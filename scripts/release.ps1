@@ -23,6 +23,20 @@ try {
     $target = Join-Path $output 'banua-authenticator.exe'
     Copy-Item -LiteralPath $source -Destination $target -Force
 
+    # Authenticode, when BANUA_SIGN_CERT holds the SHA1 thumbprint of a code signing
+    # certificate in the Windows certificate store (Certum SimplySign, a USB token, ...).
+    $signArgs = $null
+    if ($env:BANUA_SIGN_CERT) {
+        $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" |
+            Sort-Object FullName | Select-Object -Last 1
+        if (-not $signtool) { throw 'signtool.exe not found; install the Windows SDK.' }
+        $signArgs = "sign /sha1 $($env:BANUA_SIGN_CERT) /fd sha256 /tr http://timestamp.digicert.com /td sha256"
+        & $signtool.FullName ($signArgs -split ' ') $target
+        if ($LASTEXITCODE -ne 0) { throw 'Code signing failed.' }
+    } else {
+        Write-Warning 'BANUA_SIGN_CERT not set; the exe and installer are not code signed.'
+    }
+
     # The installer, when Inno Setup 6 is available (winget install JRSoftware.InnoSetup).
     $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
     Get-ChildItem -LiteralPath $output -Filter '*-setup.exe*' | Remove-Item
@@ -31,9 +45,14 @@ try {
         (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe')
     ) | Where-Object { Test-Path $_ } | Select-Object -First 1
     if ($iscc) {
-        & $iscc /Q "/DVersion=$version" scripts/installer.iss
+        $isccArgs = @('/Q', "/DVersion=$version")
+        if ($signArgs) {
+            # Inno Setup signs the installer and its uninstaller; $f is the quoted file name.
+            $isccArgs += "/Ssigntool=`$q$($signtool.FullName)`$q $signArgs `$f", '/DSign'
+        }
+        & $iscc @isccArgs scripts/installer.iss
         if ($LASTEXITCODE -ne 0) { throw 'Installer build failed.' }
-        # Signed for the auto updater when the release key is on this PC.
+        # Signed for the auto updater after Authenticode, which changes the file when the release key is on this PC.
         $setup = Join-Path $output "BanuaAuthenticator-$version-setup.exe"
         if (Test-Path (Join-Path $env:APPDATA 'Banua\update-signing.key')) {
             & (Join-Path $PWD 'target/release/banua-sign.exe') sign $setup $version

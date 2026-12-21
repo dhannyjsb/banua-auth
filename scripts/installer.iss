@@ -26,6 +26,10 @@ SolidCompression=yes
 ; Closes a running copy so the exe can be replaced during an update.
 CloseApplications=force
 RestartApplications=no
+#ifdef Sign
+SignTool=signtool
+SignedUninstaller=yes
+#endif
 
 [Files]
 Source: "..\release\banua-authenticator.exe"; DestDir: "{app}"; Flags: ignoreversion

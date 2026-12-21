@@ -120,7 +120,7 @@ To enable it, save the following as `telemetry.json` in the repository root and 
 The app checks the latest GitHub release when it starts and from **Settings → Updates**. It installs an update only if `-setup.exe.sig` is a valid Ed25519 signature over that installer and its version, made with the key built into `src/update.rs`.
 
 1. Create the signing key once with `cargo run --bin banua-sign keygen`. It is saved to `%APPDATA%\Banua\update-signing.key`. Back it up and **never commit it**. Forks must put their own public key in `src/update.rs`.
-2. Raise `version` in `Cargo.toml` and run `.\scripts\release.ps1`.
+2. Raise `version` in `Cargo.toml` and run `.\scripts\release.ps1`. To code sign the exe, installer and uninstaller, first set `$env:BANUA_SIGN_CERT` to the SHA1 thumbprint of a code signing certificate in your Windows certificate store.
 3. Publish the release:
 
 ```powershell
