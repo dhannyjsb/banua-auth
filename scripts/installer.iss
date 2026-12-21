@@ -19,6 +19,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\release
 OutputBaseFilename=BanuaAuthenticator-{#Version}-setup
 SetupIconFile=..\icons\icon.ico
+LicenseFile=..\TERMS.txt
 UninstallDisplayIcon={app}\banua-authenticator.exe
 WizardStyle=modern
 Compression=lzma2/max

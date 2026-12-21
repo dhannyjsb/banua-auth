@@ -146,6 +146,6 @@ gh release create v0.3.0 release\BanuaAuthenticator-0.3.0-setup.exe release\Banu
 
 ## License
 
-Released under the [MIT License](LICENSE). UI icons are from [Lucide](https://lucide.dev) (ISC). Built with [Slint](https://slint.dev) under the [Slint Royalty-free License](https://slint.dev/terms-and-conditions#royalty-free).
+Released under the [MIT License](LICENSE). The installer asks users to accept the [terms of use](TERMS.txt). UI icons are from [Lucide](https://lucide.dev) (ISC). Built with [Slint](https://slint.dev) under the [Slint Royalty-free License](https://slint.dev/terms-and-conditions#royalty-free).
 
 <a href="https://slint.dev"><img src="https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-light.svg" height="48" alt="Made with Slint"></a>
