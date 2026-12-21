@@ -122,11 +122,11 @@ export component MainWindow inherits Window {
     callback scan-start();
     callback scan-stop();
     callback import-manual(string, string, string, int, int, int, string);
-    callback export-backup(string, string);
+    callback export-backup(string, string, string);
     callback restore-backup(string);
     callback pick(int, bool);
     callback pick-all(bool);
-    callback qr-show();
+    callback qr-show(string);
     callback qr-step(int);
     callback qr-close();
     callback set-timeout(int);
@@ -639,6 +639,7 @@ export component MainWindow inherits Window {
                     property <int> tab;
                     property <string> password;
                     property <string> confirm;
+                    property <string> vault;
                     property <bool> showing: root.qr-count > 0;
                     Title { text: "Backup & restore"; }
                     Segmented {
@@ -668,6 +669,10 @@ export component MainWindow inherits Window {
                                 toggled => { root.pick(i, self.checked); }
                             }
                         }
+                    }
+                    if backup.tab != 1 && !backup.showing && root.mode != "windows": Secret {
+                        text <=> backup.vault; enabled: !root.busy;
+                        label: root.mode == "pin" ? "Vault PIN" : "Vault password";
                     }
                     if backup.tab != 2: Secret { text <=> backup.password; label: "Backup password"; placeholder: backup.tab == 0 ? "12 or more characters" : ""; enabled: !root.busy; }
                     if backup.tab == 0: Secret { text <=> backup.confirm; label: "Confirm backup password"; enabled: !root.busy; }
@@ -701,8 +706,9 @@ export component MainWindow inherits Window {
                             : backup.tab == 2 ? (backup.showing ? "Done" : "Show QR codes") : "Choose where to save";
                         clicked => {
                             if (backup.tab == 1) { root.restore-backup(backup.password); }
-                            else if (backup.tab == 2) { if (backup.showing) { root.qr-close(); } else { root.qr-show(); } }
-                            else { root.export-backup(backup.password, backup.confirm); }
+                            else if (backup.tab == 2) { if (backup.showing) { root.qr-close(); } else { root.qr-show(backup.vault); } }
+                            else { root.export-backup(backup.vault, backup.password, backup.confirm); }
+                            backup.vault = "";
                             backup.password = "";
                             backup.confirm = "";
                         }

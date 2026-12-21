@@ -628,6 +628,17 @@ fn show_qr(ui: &MainWindow) {
         }
     }
 }
+/// Showing or saving secrets asks for the vault password or PIN again, so an
+/// unlocked, unattended PC does not give them away. A Windows-protected vault has none.
+fn reauth(vault: &SecretString) -> Reply<()> {
+    let repo = repo();
+    if repo.mode()? == "windows" {
+        return Ok(());
+    }
+    repo.access(false, Some(vault))
+        .map(drop)
+        .map_err(|_| "Wrong vault password or PIN. After 5 wrong PINs, wait a minute.")
+}
 fn close_qr(ui: &MainWindow) {
     with(|s| {
         s.qr.clear();
@@ -1033,7 +1044,7 @@ fn wire(ui: &MainWindow) {
             .collect();
         ui.set_picks(model(picks));
     });
-    on!(on_qr_show, |ui| {
+    on!(on_qr_show, |ui, vault| {
         ui.set_error("".into());
         ui.set_notice("".into());
         let ids: Vec<String> = ui
@@ -1046,11 +1057,21 @@ fn wire(ui: &MainWindow) {
             ui.set_error("Choose at least one account.".into());
             return;
         }
-        with(|s| {
-            s.qr = ids;
-            s.qr_index = 0;
-        });
-        show_qr(&ui);
+        let vault = SecretString::from(vault.to_string());
+        background(
+            &ui,
+            move || reauth(&vault),
+            move |ui, result| match result {
+                Ok(()) => {
+                    with(|s| {
+                        s.qr = ids;
+                        s.qr_index = 0;
+                    });
+                    show_qr(ui);
+                }
+                Err(e) => ui.set_error(e.into()),
+            },
+        );
     });
     on!(on_qr_step, |ui, step| {
         with(|s| {
@@ -1064,7 +1085,7 @@ fn wire(ui: &MainWindow) {
     on!(on_qr_close, |ui| {
         close_qr(&ui);
     });
-    on!(on_export_backup, |ui, password, confirm| {
+    on!(on_export_backup, |ui, vault, password, confirm| {
         ui.set_notice("".into());
         if password != confirm {
             ui.set_error("Passwords do not match.".into());
@@ -1085,10 +1106,12 @@ fn wire(ui: &MainWindow) {
             Ok(ticket) => ticket,
             Err(e) => return ui.set_error(e.into()),
         };
+        let vault = SecretString::from(vault.to_string());
         let parent = system::Parent(system::hwnd(ui.window()));
         background(
             &ui,
             move || {
+                reauth(&vault)?;
                 let Some(path) = parent
                     .dialog()
                     .add_filter("Banua encrypted backup", &["banuaauth"])

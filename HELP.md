@@ -153,7 +153,7 @@ Gunakan fitur ini sebelum pindah komputer atau instal ulang Windows. Menyalin fi
 
 1. Buka **Settings → Backup & restore → Backup**.
 2. Pilih akun yang ikut disimpan. Awalnya semua akun terpilih; gunakan **All** atau **None** untuk memilih cepat.
-3. Buat password backup minimal 12 karakter, lalu ulangi.
+3. Isi password atau PIN vault kamu, lalu buat password backup minimal 12 karakter dan ulangi.
 4. Klik **Choose where to save** dan beri nama file baru. File lama tidak akan ditimpa.
 5. Salin file `.banuaauth` ke luar komputer, misalnya flashdisk.
 
@@ -166,11 +166,13 @@ Password backup **tidak bisa direset**. Simpan terpisah dari file-nya.
 Untuk memindahkan akun ke Google Authenticator, Microsoft Authenticator atau aplikasi authenticator lain:
 
 1. Buka **Settings → Backup & restore → QR code**.
-2. Pilih akun yang ingin dipindahkan, lalu klik **Show QR codes**.
+2. Pilih akun yang ingin dipindahkan, isi password atau PIN vault, lalu klik **Show QR codes**.
 3. Scan QR di layar dengan aplikasi tujuan. Klik **Next** untuk akun berikutnya.
 4. Klik **Done** setelah selesai. QR juga tertutup sendiri saat pindah layar atau vault terkunci.
 
-Siapa pun yang melihat QR ini bisa menyalin akunnya. Jangan tampilkan saat berbagi layar atau di dekat orang lain.
+Siapa pun yang melihat QR ini bisa menyalin akunnya, jadi jangan tampilkan di dekat orang lain. Selama QR tampil, jendela Banua tidak ikut terekam screenshot atau berbagi layar.
+
+Password atau PIN vault diminta lagi supaya orang lain tidak bisa mengambil akun saat komputer ditinggal dalam keadaan terbuka. Vault yang dilindungi akun Windows tidak punya password, jadi langkah ini dilewati.
 
 ### Restore
 
