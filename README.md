@@ -11,8 +11,10 @@ Install the MSVC C++ build tools with Windows SDK and stable x64 MSVC Rust 1.95 
 ```powershell
 cargo run                  # development
 cargo test                 # tests
-.\scripts\release.ps1      # release\banua-authenticator.exe and its checksum
+.\scripts\release.ps1      # release\: exe, installer and checksums
 ```
+
+The installer needs Inno Setup 6 (`winget install JRSoftware.InnoSetup`). It installs for the current user only, without administrator rights, and uninstalling keeps the vault.
 
 Debug builds accept BANUA_DATA_DIR to use a throwaway data folder. Release builds always use %LOCALAPPDATA%\app.banua.authenticator\banua.sqlite3.
 
@@ -46,7 +48,7 @@ The vault locks on the lock button, minimize, Windows session changes, sleep and
 
 ## Not done
 
-- Installer and code signing.
+- Code signing.
 - Changing the vault password.
 - Manual checks of clipboard cleanup, QR image and clipboard import, HOTP, Windows lock and sleep, idle timeout and sign-in startup.
 - Slint royalty-free license attribution, required before distribution.

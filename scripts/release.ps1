@@ -1,4 +1,4 @@
-# Builds the exe into release/ without local paths (or the Windows user name) inside.
+# Builds the exe and its installer into release/ without local paths (or the Windows user name) inside.
 $ErrorActionPreference = 'Stop'
 Push-Location (Split-Path -Parent $PSScriptRoot)
 try {
@@ -22,8 +22,24 @@ try {
     New-Item -ItemType Directory -Force -Path $output | Out-Null
     $target = Join-Path $output 'banua-authenticator.exe'
     Copy-Item -LiteralPath $source -Destination $target -Force
-    $hash = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash.ToLowerInvariant()
-    "$hash  banua-authenticator.exe" | Set-Content -LiteralPath (Join-Path $output 'SHA256SUMS.txt') -Encoding ascii
+
+    # The installer, when Inno Setup 6 is available (winget install JRSoftware.InnoSetup).
+    $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
+    Get-ChildItem -LiteralPath $output -Filter '*-setup.exe' | Remove-Item
+    $iscc = @(
+        (Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe')
+        (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe')
+    ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if ($iscc) {
+        & $iscc /Q "/DVersion=$version" scripts/installer.iss
+        if ($LASTEXITCODE -ne 0) { throw 'Installer build failed.' }
+    } else {
+        Write-Warning 'Inno Setup 6 not found; skipping the installer.'
+    }
+
+    Get-ChildItem -LiteralPath $output -File -Filter '*.exe' | ForEach-Object {
+        "$((Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.Name)"
+    } | Set-Content -LiteralPath (Join-Path $output 'SHA256SUMS.txt') -Encoding ascii
     Get-ChildItem -LiteralPath $output | Select-Object Name, Length
 } finally {
     Remove-Item Env:CARGO_ENCODED_RUSTFLAGS -ErrorAction SilentlyContinue
