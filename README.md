@@ -97,7 +97,7 @@ The order of accounts is not synced.
 <summary><b>Enable telemetry in your build</b></summary>
 <br>
 
-Telemetry is off by default. Users turn it on in **Settings → Updates**. It sends the following to a self-hosted [Banua Telemetry](https://github.com/dhannyjsb/banua-telemetry) server:
+Telemetry is off by default. Users turn it on in **Settings → Updates**. It sends the following to your own telemetry server:
 - a random install ID
 - the app version and the OS
 - an event at each start

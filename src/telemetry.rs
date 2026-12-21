@@ -1,4 +1,4 @@
-//! Opt-in usage and crash reports to a self-hosted Banua Telemetry server.
+//! Opt-in usage and crash reports to a self-hosted telemetry server.
 //! Sends a random install id, the app version, the OS and panic locations. Never account data.
 
 use crate::{repository::Repository, vault::Failure};
