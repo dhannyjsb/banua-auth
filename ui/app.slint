@@ -189,7 +189,11 @@ export component MainWindow inherits Window {
             }
             Rectangle { height: 1px; background: Theme.border; }
 
-            if root.screen == "gate": gate := VerticalLayout {
+            // Centered when it fits, scrollable when the window is too short.
+            if root.screen == "gate": gate-scroll := ScrollView {
+              viewport-height: max(gate.preferred-height, self.visible-height);
+              gate := VerticalLayout {
+                height: gate-scroll.viewport-height;
                 padding: 32px;
                 padding-bottom: 20px;
                 property <bool> setup: root.mode == "setup";
@@ -237,13 +241,20 @@ export component MainWindow inherits Window {
                     }
                     Rectangle { height: 4px; }
                     if gate.setup: Toggle { checked <=> gate.protect; text: "Use a master password"; }
-                    if gate.typed: Secret {
-                        text <=> gate.first;
-                        label: root.mode == "pin" ? "PIN" : "Master password";
-                        placeholder: gate.setup ? "12 or more characters" : "";
-                        enabled: !root.busy;
-                        init => { if (!gate.setup) { self.focus-field(); } }
-                        accepted => { if (!gate.setup) { gate.submit(); } }
+                    if gate.typed: VerticalLayout {
+                        field := Secret {
+                            text <=> gate.first;
+                            label: root.mode == "pin" ? "PIN" : "Master password";
+                            placeholder: gate.setup ? "12 or more characters" : "";
+                            enabled: !root.busy;
+                            accepted => { if (!gate.setup) { gate.submit(); } }
+                        }
+                        // Focus after the first layout; focusing during init breaks the scroll area's size.
+                        Timer {
+                            interval: 50ms;
+                            running: !gate.setup;
+                            triggered => { self.running = false; field.focus-field(); }
+                        }
                     }
                     if gate.setup && gate.protect: Secret { text <=> gate.second; label: "Confirm password"; enabled: !root.busy; }
                     if gate.setup: Muted { font-size: 12px; text: gate.protect ? "Keep this password safe. It can't be changed or recovered in this version." : "Anyone using your Windows session can open this vault."; }
@@ -257,6 +268,7 @@ export component MainWindow inherits Window {
                 }
                 Rectangle { vertical-stretch: 1; }
                 Muted { text: "Locks on minimize, Windows lock or 5 minutes of inactivity."; font-size: 12px; horizontal-alignment: center; }
+              }
             }
 
             if root.screen == "accounts": VerticalLayout {
