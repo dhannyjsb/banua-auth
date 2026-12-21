@@ -17,8 +17,9 @@ use windows_sys::Win32::{
         WindowsAndMessaging::{
             CreateWindowExW, DispatchMessageW, GetCursorPos, GetForegroundWindow, GetMessageW,
             GetWindowLongPtrW, LoadImageW, PostMessageW, SendMessageW, SetForegroundWindow,
-            SetWindowLongPtrW, GWL_STYLE, HTCAPTION, ICON_BIG, ICON_SMALL, IMAGE_ICON, LR_SHARED,
-            MSG, SM_CXICON, SM_CXSMICON, WM_NCLBUTTONDOWN, WM_SETICON, WS_MAXIMIZEBOX,
+            SetWindowDisplayAffinity, SetWindowLongPtrW, GWL_STYLE, HTCAPTION, ICON_BIG,
+            ICON_SMALL, IMAGE_ICON, LR_SHARED, MSG, SM_CXICON, SM_CXSMICON, WDA_EXCLUDEFROMCAPTURE,
+            WDA_NONE, WM_NCLBUTTONDOWN, WM_SETICON, WS_MAXIMIZEBOX,
         },
     },
 };
@@ -130,6 +131,15 @@ pub fn frameless(hwnd: isize) {
             size_of_val(&round) as u32,
         );
     }
+}
+/// Keep the window out of screenshots, recordings and screen sharing (it shows black there).
+pub fn hide_from_capture(hwnd: isize, hide: bool) {
+    let affinity = if hide {
+        WDA_EXCLUDEFROMCAPTURE
+    } else {
+        WDA_NONE
+    };
+    unsafe { SetWindowDisplayAffinity(hwnd as HWND, affinity) };
 }
 /// Move the window by its header, as Windows does for a title bar.
 pub fn drag(hwnd: isize) {

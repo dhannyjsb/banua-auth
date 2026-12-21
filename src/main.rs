@@ -614,6 +614,9 @@ fn show_qr(ui: &MainWindow) {
     });
     match result {
         Ok((image, label)) => {
+            if let Some(hwnd) = system::hwnd(ui.window()) {
+                system::hide_from_capture(hwnd, true);
+            }
             ui.set_qr_image(image);
             ui.set_qr_label(label.into());
             ui.set_qr_index(with(|s| s.qr_index) as i32);
@@ -631,6 +634,9 @@ fn close_qr(ui: &MainWindow) {
         s.qr_index = 0;
     });
     ui.set_qr_image(slint::Image::default());
+    if let Some(hwnd) = system::hwnd(ui.window()) {
+        system::hide_from_capture(hwnd, false);
+    }
     ui.set_qr_label("".into());
     ui.set_qr_count(0);
     ui.set_qr_index(0);
