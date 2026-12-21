@@ -14,6 +14,7 @@ export struct AccountRow {
     favorite: bool,
     tint: int,
 }
+export struct Pick { id: string, title: string, chosen: bool }
 export struct PreviewRow { title: string, detail: string, duplicate: bool }
 export struct EditForm { id: string, issuer: string, name: string, category: string, icon: string, detail: string }
 
@@ -63,6 +64,7 @@ export component MainWindow inherits Window {
     in property <[string]> filters: ["All", "Favorites"];
     in property <int> total;
     in property <[PreviewRow]> preview;
+    in property <[Pick]> picks;
     in property <string> preview-summary;
     in property <bool> preview-ready;
     in property <bool> restoring;
@@ -105,6 +107,8 @@ export component MainWindow inherits Window {
     callback import-manual(string, string, string, int, int, int, string);
     callback export-backup(string, string);
     callback restore-backup(string);
+    callback pick(int, bool);
+    callback pick-all(bool);
     callback set-timeout(int);
     callback set-startup(bool);
     callback set-shortcut(string);
@@ -567,7 +571,24 @@ export component MainWindow inherits Window {
                     }
                     Muted {
                         text: backup.restore ? "Enter the password used to create the .banuaauth file. You can review the accounts before saving."
-                            : "Save all personal accounts to an encrypted .banuaauth file.";
+                            : "Save the chosen accounts to an encrypted .banuaauth file. Send it to someone else and tell them the password another way.";
+                    }
+                    if !backup.restore: Card {
+                        VerticalLayout {
+                            padding: 14px;
+                            spacing: 8px;
+                            HorizontalLayout {
+                                spacing: 4px;
+                                Body { text: "Accounts"; font-weight: 700; vertical-alignment: center; horizontal-stretch: 1; }
+                                Chip { text: "All"; enabled: !root.busy; clicked => { root.pick-all(true); } }
+                                Chip { text: "None"; enabled: !root.busy; clicked => { root.pick-all(false); } }
+                            }
+                            for item[i] in root.picks: Toggle {
+                                text: item.title;
+                                checked: item.chosen;
+                                toggled => { root.pick(i, self.checked); }
+                            }
+                        }
                     }
                     password := Secret { label: "Backup password"; placeholder: backup.restore ? "" : "12 or more characters"; enabled: !root.busy; }
                     confirm := Secret { visible: !backup.restore; label: "Confirm backup password"; enabled: !root.busy; }

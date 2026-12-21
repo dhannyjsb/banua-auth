@@ -855,6 +855,23 @@ fn wire(ui: &MainWindow) {
     on!(on_navigate, |ui, screen| {
         cancel_import();
         go(&ui, &screen);
+        if screen == "backup" {
+            let picks = with(|s| {
+                s.cards
+                    .iter()
+                    .map(|c| Pick {
+                        id: c.id.as_str().into(),
+                        title: if c.info.issuer.is_empty() {
+                            c.info.name.as_str().into()
+                        } else {
+                            format!("{} · {}", c.info.issuer, c.info.name).into()
+                        },
+                        chosen: true,
+                    })
+                    .collect()
+            });
+            ui.set_picks(model(picks));
+        }
         if screen == "settings" {
             load_settings(&ui);
         }
@@ -935,9 +952,35 @@ fn wire(ui: &MainWindow) {
             );
         import_from(&ui, "text", Zeroizing::new(url.into()));
     });
+    on!(on_pick, |ui, index, chosen| {
+        let picks = ui.get_picks();
+        if let Some(mut pick) = picks.row_data(index as usize) {
+            pick.chosen = chosen;
+            picks.set_row_data(index as usize, pick);
+        }
+    });
+    on!(on_pick_all, |ui, chosen| {
+        let picks = ui.get_picks();
+        for i in 0..picks.row_count() {
+            if let Some(mut pick) = picks.row_data(i) {
+                pick.chosen = chosen;
+                picks.set_row_data(i, pick);
+            }
+        }
+    });
     on!(on_export_backup, |ui, password, confirm| {
         if password != confirm {
             ui.set_error("Passwords do not match.".into());
+            return;
+        }
+        let ids: Vec<String> = ui
+            .get_picks()
+            .iter()
+            .filter(|p| p.chosen)
+            .map(|p| p.id.into())
+            .collect();
+        if ids.is_empty() {
+            ui.set_error("Choose at least one account.".into());
             return;
         }
         let password = SecretString::from(password.to_string());
@@ -958,7 +1001,7 @@ fn wire(ui: &MainWindow) {
                 else {
                     return Ok(None);
                 };
-                backup::export(ticket, &repo(), path, password).map(Some)
+                backup::export(ticket, &repo(), path, password, &ids).map(Some)
             },
             |ui, result| match result {
                 Ok(Some(n)) => {

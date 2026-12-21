@@ -200,6 +200,7 @@ pub fn export(
     repo: &Repository,
     mut path: PathBuf,
     password: SecretString,
+    ids: &[String],
 ) -> Reply<usize> {
     if path.extension().is_none() {
         path.set_extension("banuaauth");
@@ -208,7 +209,9 @@ pub fn export(
     let rows = {
         let state = ticket.check()?;
         let key = &state.active.as_ref().ok_or(EXPIRED)?.key;
-        accounts::all(&repo.db()?, key)?
+        let mut rows = accounts::all(&repo.db()?, key)?;
+        rows.retain(|(id, _)| ids.contains(id));
+        rows
     };
     let count = rows.len();
     let encrypted = encode(&rows, &password)?;
