@@ -7,16 +7,18 @@ use raw_window_handle::{
 };
 use std::{num::NonZeroIsize, path::Path, ptr::null};
 use windows_sys::Win32::{
-    Foundation::{GetLastError, ERROR_ALREADY_EXISTS, HWND},
+    Foundation::{GetLastError, ERROR_ALREADY_EXISTS, HWND, POINT},
+    Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND},
     System::LibraryLoader::GetModuleHandleW,
     System::Threading::{CreateEventW, SetEvent, WaitForSingleObject, INFINITE},
     UI::{
         HiDpi::{GetDpiForSystem, GetSystemMetricsForDpi},
-        Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO},
+        Input::KeyboardAndMouse::{GetLastInputInfo, ReleaseCapture, LASTINPUTINFO},
         WindowsAndMessaging::{
-            CreateWindowExW, DispatchMessageW, GetForegroundWindow, GetMessageW, LoadImageW,
-            SendMessageW, SetForegroundWindow, ICON_BIG, ICON_SMALL, IMAGE_ICON, LR_SHARED, MSG,
-            SM_CXICON, SM_CXSMICON, WM_SETICON,
+            CreateWindowExW, DispatchMessageW, GetCursorPos, GetForegroundWindow, GetMessageW,
+            GetWindowLongPtrW, LoadImageW, PostMessageW, SendMessageW, SetForegroundWindow,
+            SetWindowLongPtrW, GWL_STYLE, HTCAPTION, ICON_BIG, ICON_SMALL, IMAGE_ICON, LR_SHARED,
+            MSG, SM_CXICON, SM_CXSMICON, WM_NCLBUTTONDOWN, WM_SETICON, WS_MAXIMIZEBOX,
         },
     },
 };
@@ -111,6 +113,32 @@ pub fn set_icon(hwnd: isize) {
                 SendMessageW(hwnd as HWND, WM_SETICON, kind as usize, icon as isize);
             }
         }
+    }
+}
+/// The main window has no frame: no maximize (which also blocks Win+Up and a
+/// double-click on the header) and the rounded corners of a normal window.
+pub fn frameless(hwnd: isize) {
+    let hwnd = hwnd as HWND;
+    unsafe {
+        let style = GetWindowLongPtrW(hwnd, GWL_STYLE);
+        SetWindowLongPtrW(hwnd, GWL_STYLE, style & !(WS_MAXIMIZEBOX as isize));
+        let round = DWMWCP_ROUND;
+        DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_WINDOW_CORNER_PREFERENCE as u32,
+            (&raw const round).cast(),
+            size_of_val(&round) as u32,
+        );
+    }
+}
+/// Move the window by its header, as Windows does for a title bar.
+pub fn drag(hwnd: isize) {
+    let mut at = POINT { x: 0, y: 0 };
+    unsafe {
+        GetCursorPos(&mut at);
+        ReleaseCapture();
+        let point = (at.x as u16 as isize) | ((at.y as u16 as isize) << 16);
+        PostMessageW(hwnd as HWND, WM_NCLBUTTONDOWN, HTCAPTION as usize, point);
     }
 }
 pub fn is_foreground(hwnd: isize) -> bool {

@@ -46,6 +46,8 @@ component Logo inherits Image {
 
 export component MainWindow inherits Window {
     title: "Banua Authenticator";
+    // The header is the title bar: drag, minimize and close live there.
+    no-frame: true;
     preferred-width: 400px;
     preferred-height: 720px;
     min-width: 360px;
@@ -120,6 +122,9 @@ export component MainWindow inherits Window {
     callback cloud-sync();
     callback cloud-disconnect();
     callback set-pin(string, string);
+    callback drag();
+    callback minimize();
+    callback close-window();
 
     function back() {
         if (root.busy) { return; }
@@ -140,12 +145,25 @@ export component MainWindow inherits Window {
             Rectangle {
                 height: 60px;
                 background: Theme.surface;
+                TouchArea {
+                    pointer-event(event) => {
+                        if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) { root.drag(); }
+                    }
+                }
                 HorizontalLayout {
                     padding: 10px;
                     padding-left: 18px;
-                    spacing: 10px;
+                    padding-right: 8px;
+                    spacing: 4px;
                     VerticalLayout { alignment: center; Logo { } }
-                    Body { text: "Banua Authenticator"; font-size: 16px; font-weight: 700; vertical-alignment: center; horizontal-stretch: 1; }
+                    Body { text: "Banua"; font-size: 16px; font-weight: 700; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                    if root.update-version != "" && root.screen != "gate": IconBtn {
+                        label: "Install update " + root.update-version;
+                        icon: @image-url("icons/download.svg");
+                        tint: Theme.accent;
+                        enabled: !root.busy;
+                        clicked => { root.install-update(); }
+                    }
                     if root.screen != "gate": IconBtn { label: "Lock"; icon: @image-url("icons/lock.svg"); clicked => { root.lock(); } }
                     if root.screen != "gate": IconBtn {
                         enabled: !root.busy;
@@ -153,6 +171,9 @@ export component MainWindow inherits Window {
                         icon: root.screen == "accounts" ? @image-url("icons/settings.svg") : @image-url("icons/back.svg");
                         clicked => { if (root.screen == "accounts") { root.navigate("settings"); } else { root.back(); } }
                     }
+                    if root.screen != "gate": VerticalLayout { alignment: center; padding-left: 4px; padding-right: 4px; Rectangle { width: 1px; height: 20px; background: Theme.border; } }
+                    IconBtn { label: "Minimize"; icon: @image-url("icons/minus.svg"); clicked => { root.minimize(); } }
+                    IconBtn { label: "Close"; icon: @image-url("icons/x.svg"); clicked => { root.close-window(); } }
                 }
             }
             Rectangle { height: 1px; background: Theme.border; }

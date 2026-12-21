@@ -703,7 +703,10 @@ fn tick() {
     }
     let hwnd = system::hwnd(ui.window());
     if hwnd != with(|s| std::mem::replace(&mut s.icon_for, hwnd)) {
-        hwnd.into_iter().for_each(system::set_icon);
+        hwnd.into_iter().for_each(|h| {
+            system::set_icon(h);
+            system::frameless(h);
+        });
     }
     // Input only counts as activity while one of our windows has the focus.
     let input = system::last_input();
@@ -1162,6 +1165,17 @@ fn wire(ui: &MainWindow) {
                 Err(e) => ui.set_error(e.into()),
             },
         );
+    });
+    on!(on_drag, |ui| {
+        if let Some(hwnd) = system::hwnd(ui.window()) {
+            system::drag(hwnd);
+        }
+    });
+    on!(on_minimize, |ui| {
+        ui.window().set_minimized(true);
+    });
+    ui.on_close_window(|| {
+        let _ = slint::quit_event_loop();
     });
     on!(on_set_theme, |ui, index| {
         ui.invoke_apply_theme(index);
