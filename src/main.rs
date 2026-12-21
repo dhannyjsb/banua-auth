@@ -970,6 +970,7 @@ fn wire(ui: &MainWindow) {
         ui.set_picks(model(picks));
     });
     on!(on_export_backup, |ui, password, confirm| {
+        ui.set_notice("".into());
         if password != confirm {
             ui.set_error("Passwords do not match.".into());
             return;
@@ -1014,6 +1015,7 @@ fn wire(ui: &MainWindow) {
         );
     });
     on!(on_restore_backup, |ui, password| {
+        ui.set_notice("".into());
         let password = SecretString::from(password.to_string());
         let ticket = match backup::Ticket::start(&password) {
             Ok(ticket) => ticket,
