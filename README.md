@@ -4,7 +4,7 @@
 
 # Banua Authenticator
 
-**Offline-first two-factor authenticator for Windows.**<br>
+**Offline two-factor authenticator for Windows.**<br>
 Fast, private, and encrypted on your own PC.
 
 [![Release](https://img.shields.io/github/v/release/dhannyjsb/banua-auth?label=release&color=5b4bd5)](https://github.com/dhannyjsb/banua-auth/releases/latest)
@@ -28,16 +28,16 @@ Fast, private, and encrypted on your own PC.
 
 Most authenticators live on your phone. Banua puts your codes one shortcut away on the desktop. It does that without an account, and without sending your secrets anywhere unless you choose to.
 
-| | |
-| --- | --- |
-| 🔒 **Encrypted vault** | AES-256-GCM per account. The key is protected by Windows DPAPI, plus an optional master password (Argon2id). |
+|                            |                                                                                                                     |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| 🔒 **Encrypted vault**     | AES-256-GCM per account. The key is protected by Windows DPAPI, plus an optional master password (Argon2id).        |
 | ⚡ **Quick Authenticator** | Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> anywhere, type, press <kbd>Enter</kbd>, and the code is copied. |
-| 📷 **Easy import** | `otpauth://` links, Google Authenticator export QR codes, QR images, the clipboard or your webcam. |
-| 🔢 **TOTP and HOTP** | SHA1, SHA256 and SHA512, with 6 or 8 digits. |
-| 💾 **Backups** | Password-protected `.banuaauth` files that also work on another PC. |
-| ☁️ **Google Drive sync** | Optional and end-to-end encrypted, stored in the app's hidden Drive folder. |
-| 🧹 **Clipboard cleanup** | Copied codes are cleared after 5 to 120 seconds. |
-| 🔄 **Signed updates** | An update is installed only if its Ed25519 signature checks out. |
+| 📷 **Easy import**         | `otpauth://` links, Google Authenticator export QR codes, QR images, the clipboard or your webcam.                  |
+| 🔢 **TOTP and HOTP**       | SHA1, SHA256 and SHA512, with 6 or 8 digits.                                                                        |
+| 💾 **Backups**             | Password-protected `.banuaauth` files that also work on another PC.                                                 |
+| ☁️ **Google Drive sync**   | Optional and end-to-end encrypted, stored in the app's hidden Drive folder.                                         |
+| 🧹 **Clipboard cleanup**   | Copied codes are cleared after 5 to 120 seconds.                                                                    |
+| 🔄 **Signed updates**      | An update is installed only if its Ed25519 signature checks out.                                                    |
 
 Other features: PIN unlock, auto-lock, a tray icon, start at sign-in, and light and dark themes.
 
@@ -60,6 +60,7 @@ Uninstalling keeps your vault in `%LOCALAPPDATA%\app.banua.authenticator`.
 - The vault locks when you press the lock button, minimize the window, the Windows session changes or the PC sleeps, and after 5 minutes without input.
 
 > [!WARNING]
+>
 > - The master password cannot be recovered or changed, so keep a backup.
 > - Without a master password, anyone signed in to your Windows account can open the vault.
 > - This project has not had an independent security audit.
@@ -98,6 +99,7 @@ The order of accounts is not synced.
 <br>
 
 Telemetry is off by default. Users turn it on in **Settings → Updates**. It sends the following to your own telemetry server:
+
 - a random install ID
 - the app version and the OS
 - an event at each start
@@ -131,13 +133,13 @@ gh release create v0.3.0 release\BanuaAuthenticator-0.3.0-setup.exe release\Banu
 
 ### Project layout
 
-| Path | Contents |
-| --- | --- |
-| `src/` | Vault, encryption, OTP engine, import, backup, sync, update and Windows integration |
-| `src/bin/banua-sign.rs` | Update signing tool |
-| `ui/` | Slint screens, controls, logo and icons |
-| `scripts/` | Release build and installer script |
-| `docs/help/` | Screenshots for the user guide |
+| Path                    | Contents                                                                            |
+| ----------------------- | ----------------------------------------------------------------------------------- |
+| `src/`                  | Vault, encryption, OTP engine, import, backup, sync, update and Windows integration |
+| `src/bin/banua-sign.rs` | Update signing tool                                                                 |
+| `ui/`                   | Slint screens, controls, logo and icons                                             |
+| `scripts/`              | Release build and installer script                                                  |
+| `docs/help/`            | Screenshots for the user guide                                                      |
 
 ## Roadmap
 
