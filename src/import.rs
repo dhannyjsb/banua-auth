@@ -90,6 +90,45 @@ impl From<GoogleMigration> for Migration {
     }
 }
 
+/// The standard `otpauth://` link for one account, which any authenticator app can scan.
+pub(crate) fn otpauth(a: &Account) -> Zeroizing<String> {
+    let hotp = a.kind == 1;
+    let mut url = Url::parse(if hotp {
+        "otpauth://hotp/"
+    } else {
+        "otpauth://totp/"
+    })
+    .expect("constant URL is valid");
+    if a.issuer.is_empty() {
+        url.set_path(&a.name);
+    } else {
+        url.set_path(&format!("{}:{}", a.issuer, a.name));
+    }
+    let secret = Zeroizing::new(BASE32_NOPAD.encode(&a.secret));
+    {
+        let mut query = url.query_pairs_mut();
+        query.append_pair("secret", &secret);
+        if !a.issuer.is_empty() {
+            query.append_pair("issuer", &a.issuer);
+        }
+        query.append_pair(
+            "algorithm",
+            match a.algorithm {
+                2 => "SHA256",
+                3 => "SHA512",
+                _ => "SHA1",
+            },
+        );
+        query.append_pair("digits", if a.digits == 2 { "8" } else { "6" });
+        if hotp {
+            query.append_pair("counter", &a.counter.to_string());
+        } else {
+            query.append_pair("period", &a.period.to_string());
+        }
+    }
+    Zeroizing::new(url.into())
+}
+
 fn labels(a: &mut Account, strict: bool) -> Reply<()> {
     if let Some((prefix, name)) = a.name.split_once(':') {
         if strict && !a.issuer.is_empty() && a.issuer != prefix.trim() {

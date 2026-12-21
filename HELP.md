@@ -161,6 +161,17 @@ Untuk **berbagi akun ke orang lain**, pilih hanya akun yang ingin dibagikan, kir
 
 Password backup **tidak bisa direset**. Simpan terpisah dari file-nya.
 
+### QR code ke aplikasi lain
+
+Untuk memindahkan akun ke Google Authenticator, Microsoft Authenticator atau aplikasi authenticator lain:
+
+1. Buka **Settings → Backup & restore → QR code**.
+2. Pilih akun yang ingin dipindahkan, lalu klik **Show QR codes**.
+3. Scan QR di layar dengan aplikasi tujuan. Klik **Next** untuk akun berikutnya.
+4. Klik **Done** setelah selesai. QR juga tertutup sendiri saat pindah layar atau vault terkunci.
+
+Siapa pun yang melihat QR ini bisa menyalin akunnya. Jangan tampilkan saat berbagi layar atau di dekat orang lain.
+
 ### Restore
 
 <img src="docs/help/restore.png" width="360" alt="Restore">

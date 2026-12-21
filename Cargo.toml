@@ -28,6 +28,7 @@ tempfile = "3"
 prost = "0.14"
 url = "2"
 percent-encoding = "2"
+qrcode = { version = "0.14", default-features = false }
 rxing = { version = "0.8", default-features = false, features = ["encoding_rs"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 arboard = "3.7"

@@ -78,6 +78,10 @@ export component MainWindow inherits Window {
     in property <int> total;
     in property <[PreviewRow]> preview;
     in property <[Pick]> picks;
+    in property <image> qr-image;
+    in property <string> qr-label;
+    in property <int> qr-index;
+    in property <int> qr-count;
     in property <string> preview-summary;
     in property <bool> preview-ready;
     in property <bool> restoring;
@@ -122,6 +126,9 @@ export component MainWindow inherits Window {
     callback restore-backup(string);
     callback pick(int, bool);
     callback pick-all(bool);
+    callback qr-show();
+    callback qr-step(int);
+    callback qr-close();
     callback set-timeout(int);
     callback set-startup(bool);
     callback set-shortcut(string);
@@ -628,19 +635,24 @@ export component MainWindow inherits Window {
                     padding: 16px;
                     spacing: 12px;
                     alignment: start;
-                    property <bool> restore;
+                    // 0 backup file, 1 restore, 2 QR codes
+                    property <int> tab;
+                    property <string> password;
+                    property <string> confirm;
+                    property <bool> showing: root.qr-count > 0;
                     Title { text: "Backup & restore"; }
                     Segmented {
-                        model: ["Backup", "Restore"];
-                        current: backup.restore ? 1 : 0;
-                        enabled: !root.busy;
-                        selected(index) => { backup.restore = index == 1; }
+                        model: ["Backup", "Restore", "QR code"];
+                        current: backup.tab;
+                        enabled: !root.busy && !backup.showing;
+                        selected(index) => { backup.tab = index; }
                     }
                     Muted {
-                        text: backup.restore ? "Enter the password used to create the .banuaauth file. You can review the accounts before saving."
+                        text: backup.tab == 1 ? "Enter the password used to create the .banuaauth file. You can review the accounts before saving."
+                            : backup.tab == 2 ? "Show a QR code for each chosen account. Scan it with Google Authenticator, Microsoft Authenticator or any other authenticator app."
                             : "Save the chosen accounts to an encrypted .banuaauth file. Send it to someone else and tell them the password another way.";
                     }
-                    if !backup.restore: Card {
+                    if backup.tab != 1 && !backup.showing: Card {
                         VerticalLayout {
                             padding: 14px;
                             spacing: 8px;
@@ -657,19 +669,42 @@ export component MainWindow inherits Window {
                             }
                         }
                     }
-                    password := Secret { label: "Backup password"; placeholder: backup.restore ? "" : "12 or more characters"; enabled: !root.busy; }
-                    confirm := Secret { visible: !backup.restore; label: "Confirm backup password"; enabled: !root.busy; }
-                    if !backup.restore: Muted { text: "The password cannot be reset. Choose a new filename for every backup."; font-size: 12px; }
+                    if backup.tab != 2: Secret { text <=> backup.password; label: "Backup password"; placeholder: backup.tab == 0 ? "12 or more characters" : ""; enabled: !root.busy; }
+                    if backup.tab == 0: Secret { text <=> backup.confirm; label: "Confirm backup password"; enabled: !root.busy; }
+                    if backup.tab == 0: Muted { text: "The password cannot be reset. Choose a new filename for every backup."; font-size: 12px; }
+                    if backup.showing: Card {
+                        VerticalLayout {
+                            padding: 12px;
+                            spacing: 8px;
+                            Body { text: root.qr-label; font-weight: 700; horizontal-alignment: center; overflow: elide; }
+                            HorizontalLayout {
+                                alignment: center;
+                                Rectangle {
+                                    width: 212px; height: 212px; border-radius: 12px; background: white;
+                                    Image { source: root.qr-image; width: 188px; height: 188px; image-rendering: pixelated; }
+                                }
+                            }
+                            Muted { text: (root.qr-index + 1) + " of " + root.qr-count; horizontal-alignment: center; }
+                            HorizontalLayout {
+                                spacing: 8px;
+                                Btn { text: "Previous"; enabled: root.qr-index > 0; clicked => { root.qr-step(-1); } }
+                                Btn { text: "Next"; enabled: root.qr-index < root.qr-count - 1; clicked => { root.qr-step(1); } }
+                            }
+                        }
+                    }
+                    if backup.showing: Muted { text: "Anyone who sees this code can copy the account. Close it when you are done."; font-size: 12px; }
                     if root.error != "": ErrorText { text: root.error; }
                     if root.notice != "": Muted { text: root.notice; }
                     Btn {
                         kind: 1; enabled: !root.busy;
-                        text: root.busy ? "Processing locally…" : backup.restore ? "Choose backup and preview" : "Choose where to save";
+                        text: root.busy ? "Processing locally…" : backup.tab == 1 ? "Choose backup and preview"
+                            : backup.tab == 2 ? (backup.showing ? "Done" : "Show QR codes") : "Choose where to save";
                         clicked => {
-                            if (backup.restore) { root.restore-backup(password.text); }
-                            else { root.export-backup(password.text, confirm.text); }
-                            password.text = "";
-                            confirm.text = "";
+                            if (backup.tab == 1) { root.restore-backup(backup.password); }
+                            else if (backup.tab == 2) { if (backup.showing) { root.qr-close(); } else { root.qr-show(); } }
+                            else { root.export-backup(backup.password, backup.confirm); }
+                            backup.password = "";
+                            backup.confirm = "";
                         }
                     }
                 }

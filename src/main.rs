@@ -66,6 +66,9 @@ struct State {
     /// Codes already read into the pending import, so the camera looks past them.
     scanned: Vec<Zeroizing<String>>,
     update: Option<update::Release>,
+    /// Accounts chosen for QR codes and the one on screen. Codes are drawn on demand.
+    qr: Vec<String>,
+    qr_index: usize,
 }
 thread_local!(static STATE: RefCell<State> = RefCell::default());
 fn with<T>(f: impl FnOnce(&mut State) -> T) -> T {
@@ -272,6 +275,7 @@ fn sync_lock(ui: &MainWindow) {
     ui.set_query("".into());
     ui.set_preview(model(vec![]));
     ui.set_picks(model(vec![]));
+    close_qr(ui);
     ui.set_editing(EditForm::default());
     if unlocked {
         go(ui, "accounts");
@@ -582,6 +586,56 @@ fn scan(ui: &MainWindow) {
     });
 }
 
+/// Draw the QR code of the chosen account at `qr_index`, read fresh from the vault.
+fn show_qr(ui: &MainWindow) {
+    let Some(id) = with(|s| s.qr.get(s.qr_index).cloned()) else {
+        return close_qr(ui);
+    };
+    let result = with_key("main", |key| {
+        let rows = accounts::all(&repo().db()?, key)?;
+        let (_, account) = rows
+            .iter()
+            .find(|(i, _)| *i == id)
+            .ok_or("Account not found")?;
+        let uri = import::otpauth(account);
+        let code = qrcode::QrCode::new(uri.as_bytes()).map_err(|_| "Could not make a QR code")?;
+        let size = code.width() as u32;
+        let mut pixels = slint::SharedPixelBuffer::<slint::Rgb8Pixel>::new(size, size);
+        for (pixel, color) in pixels.make_mut_slice().iter_mut().zip(code.to_colors()) {
+            let v = if color == qrcode::Color::Dark { 0 } else { 255 };
+            *pixel = slint::Rgb8Pixel { r: v, g: v, b: v };
+        }
+        let label = if account.issuer.is_empty() {
+            account.name.clone()
+        } else {
+            format!("{} · {}", account.issuer, account.name)
+        };
+        Ok((slint::Image::from_rgb8(pixels), label))
+    });
+    match result {
+        Ok((image, label)) => {
+            ui.set_qr_image(image);
+            ui.set_qr_label(label.into());
+            ui.set_qr_index(with(|s| s.qr_index) as i32);
+            ui.set_qr_count(with(|s| s.qr.len()) as i32);
+        }
+        Err(e) => {
+            close_qr(ui);
+            ui.set_error(e.into());
+        }
+    }
+}
+fn close_qr(ui: &MainWindow) {
+    with(|s| {
+        s.qr.clear();
+        s.qr_index = 0;
+    });
+    ui.set_qr_image(slint::Image::default());
+    ui.set_qr_label("".into());
+    ui.set_qr_count(0);
+    ui.set_qr_index(0);
+}
+
 fn cancel_import() {
     with(|s| s.scanned.clear());
     let mut state = vault::session();
@@ -858,6 +912,7 @@ fn wire(ui: &MainWindow) {
     });
     on!(on_navigate, |ui, screen| {
         cancel_import();
+        close_qr(&ui);
         go(&ui, &screen);
         if screen == "backup" {
             let picks = with(|s| {
@@ -971,6 +1026,37 @@ fn wire(ui: &MainWindow) {
             .map(|p| Pick { chosen, ..p })
             .collect();
         ui.set_picks(model(picks));
+    });
+    on!(on_qr_show, |ui| {
+        ui.set_error("".into());
+        ui.set_notice("".into());
+        let ids: Vec<String> = ui
+            .get_picks()
+            .iter()
+            .filter(|p| p.chosen)
+            .map(|p| p.id.into())
+            .collect();
+        if ids.is_empty() {
+            ui.set_error("Choose at least one account.".into());
+            return;
+        }
+        with(|s| {
+            s.qr = ids;
+            s.qr_index = 0;
+        });
+        show_qr(&ui);
+    });
+    on!(on_qr_step, |ui, step| {
+        with(|s| {
+            s.qr_index = s
+                .qr_index
+                .saturating_add_signed(step as isize)
+                .min(s.qr.len().saturating_sub(1))
+        });
+        show_qr(&ui);
+    });
+    on!(on_qr_close, |ui| {
+        close_qr(&ui);
     });
     on!(on_export_backup, |ui, password, confirm| {
         ui.set_notice("".into());

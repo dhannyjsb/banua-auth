@@ -16,6 +16,39 @@ fn uri() {
     assert!(parse("otpauth-migration://offline?data=AAAA").is_err());
 }
 #[test]
+fn otpauth_round_trip() {
+    for uri in [
+        URI,
+        "otpauth://hotp/Example%3Abob%20smith?issuer=Example&secret=GEZDGNBVGY3TQOJQ&counter=7",
+        "otpauth://totp/plain?secret=JBSWY3DPEHPK3PXP&algorithm=SHA512",
+    ] {
+        let a = &parse(uri).unwrap().entries[0];
+        let b = &parse(&otpauth(a)).unwrap().entries[0];
+        assert_eq!(
+            (
+                &a.secret,
+                &a.name,
+                &a.issuer,
+                a.algorithm,
+                a.digits,
+                a.kind,
+                a.counter,
+                a.period
+            ),
+            (
+                &b.secret,
+                &b.name,
+                &b.issuer,
+                b.algorithm,
+                b.digits,
+                b.kind,
+                b.counter,
+                b.period
+            )
+        );
+    }
+}
+#[test]
 fn migration_image_round_trip() {
     let payload = part(0, 12);
     let uri = format!(
