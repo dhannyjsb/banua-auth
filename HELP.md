@@ -152,9 +152,12 @@ Gunakan fitur ini sebelum pindah komputer atau instal ulang Windows. Menyalin fi
 <img src="docs/help/backup.png" width="360" alt="Backup">
 
 1. Buka **Settings → Backup & restore → Backup**.
-2. Buat password backup minimal 12 karakter, lalu ulangi.
-3. Klik **Choose where to save** dan beri nama file baru. File lama tidak akan ditimpa.
-4. Salin file `.banuaauth` ke luar komputer, misalnya flashdisk.
+2. Pilih akun yang ikut disimpan. Awalnya semua akun terpilih; gunakan **All** atau **None** untuk memilih cepat.
+3. Buat password backup minimal 12 karakter, lalu ulangi.
+4. Klik **Choose where to save** dan beri nama file baru. File lama tidak akan ditimpa.
+5. Salin file `.banuaauth` ke luar komputer, misalnya flashdisk.
+
+Untuk **berbagi akun ke orang lain**, pilih hanya akun yang ingin dibagikan, kirim file-nya (misalnya lewat email), lalu beri tahu password-nya lewat jalur lain, misalnya telepon. Penerima memakai **Restore**. Setelah dibagikan, kalian berdua memegang secret yang sama; untuk mencabut akses, reset 2FA di layanan terkait.
 
 Password backup **tidak bisa direset**. Simpan terpisah dari file-nya.
 

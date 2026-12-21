@@ -271,6 +271,7 @@ fn sync_lock(ui: &MainWindow) {
     ui.set_hidden_codes(false);
     ui.set_query("".into());
     ui.set_preview(model(vec![]));
+    ui.set_picks(model(vec![]));
     ui.set_editing(EditForm::default());
     if unlocked {
         go(ui, "accounts");
@@ -960,13 +961,13 @@ fn wire(ui: &MainWindow) {
         }
     });
     on!(on_pick_all, |ui, chosen| {
-        let picks = ui.get_picks();
-        for i in 0..picks.row_count() {
-            if let Some(mut pick) = picks.row_data(i) {
-                pick.chosen = chosen;
-                picks.set_row_data(i, pick);
-            }
-        }
+        // A new model rebuilds the toggles; a clicked toggle no longer follows its row.
+        let picks: Vec<Pick> = ui
+            .get_picks()
+            .iter()
+            .map(|p| Pick { chosen, ..p })
+            .collect();
+        ui.set_picks(model(picks));
     });
     on!(on_export_backup, |ui, password, confirm| {
         if password != confirm {
