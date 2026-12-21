@@ -1167,9 +1167,22 @@ fn wire(ui: &MainWindow) {
         );
     });
     on!(on_drag, |ui| {
-        if let Some(hwnd) = system::hwnd(ui.window()) {
-            system::drag(hwnd);
-        }
+        let Some(hwnd) = system::hwnd(ui.window()) else {
+            return;
+        };
+        // Windows keeps the button release while it moves the window, so Slint would
+        // keep the header pressed and send every later click to it. Release it here.
+        let weak = ui.as_weak();
+        Timer::single_shot(Duration::ZERO, move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.window()
+                    .dispatch_event(slint::platform::WindowEvent::PointerReleased {
+                        position: slint::LogicalPosition::new(0.0, 0.0),
+                        button: slint::platform::PointerEventButton::Left,
+                    });
+            }
+        });
+        system::drag(hwnd);
     });
     on!(on_minimize, |ui| {
         ui.window().set_minimized(true);
