@@ -36,12 +36,13 @@ component Avatar inherits Rectangle {
 // One picture per Windows display scale, because shrinking a larger one loses the detail.
 component Logo inherits Image {
     property <float> scale: 1px / 1phx;
-    width: 40px;
-    height: 40px;
-    source: root.scale > 1.5 ? @image-url("logo/80.png")
-        : root.scale > 1.25 ? @image-url("logo/60.png")
-        : root.scale > 1 ? @image-url("logo/50.png")
-        : @image-url("logo/40.png");
+    width: 26px;
+    height: 26px;
+    source: root.scale > 2 ? @image-url("logo/80.png")
+        : root.scale > 1.5 ? @image-url("logo/52.png")
+        : root.scale > 1.25 ? @image-url("logo/39.png")
+        : root.scale > 1 ? @image-url("logo/33.png")
+        : @image-url("logo/26.png");
 }
 
 export component MainWindow inherits Window {
@@ -155,8 +156,8 @@ export component MainWindow inherits Window {
                     padding-left: 14px;
                     padding-right: 6px;
                     spacing: 4px;
-                    VerticalLayout { alignment: center; Logo { width: 26px; height: 26px; } }
-                    Body { text: "Banua"; font-size: 14px; font-weight: 700; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                    VerticalLayout { alignment: center; Logo { } }
+                    Body { text: "Banua Authenticator"; font-size: 14px; font-weight: 700; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
                     if root.update-version != "" && root.screen != "gate": IconBtn { width: 32px; height: 32px;
                         label: "Install update " + root.update-version;
                         icon: @image-url("icons/download.svg");
