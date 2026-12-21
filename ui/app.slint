@@ -34,6 +34,16 @@ component Avatar inherits Rectangle {
 }
 
 // One picture per Windows display scale, because shrinking a larger one loses the detail.
+component Mark inherits Image {
+    property <float> scale: 1px / 1phx;
+    width: 64px;
+    height: 64px;
+    source: root.scale > 1.5 ? @image-url("logo/128.png")
+        : root.scale > 1.25 ? @image-url("logo/96.png")
+        : root.scale > 1 ? @image-url("logo/80.png")
+        : @image-url("logo/64.png");
+}
+
 component Logo inherits Image {
     property <float> scale: 1px / 1phx;
     width: 26px;
@@ -180,50 +190,73 @@ export component MainWindow inherits Window {
             Rectangle { height: 1px; background: Theme.border; }
 
             if root.screen == "gate": gate := VerticalLayout {
-                padding: 40px;
-                spacing: 14px;
-                alignment: center;
+                padding: 32px;
+                padding-bottom: 20px;
                 property <bool> setup: root.mode == "setup";
-                HorizontalLayout {
-                    alignment: start;
-                    Rectangle {
-                        width: 52px; height: 52px; border-radius: 15px; background: Theme.hover;
-                        Icon { source: @image-url("icons/lock.svg"); colorize: Theme.accent; width: 26px; height: 26px; }
+                property <bool> protect: true;
+                property <string> first;
+                property <string> second;
+                property <bool> typed: root.mode == "password" || root.mode == "pin" || (gate.setup && gate.protect);
+                function submit() {
+                    root.unlock(gate.first, gate.second, gate.protect);
+                    gate.first = "";
+                    gate.second = "";
+                }
+                Rectangle { vertical-stretch: 1; }
+                VerticalLayout {
+                    spacing: 14px;
+                    vertical-stretch: 0;
+                    HorizontalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 116px;
+                            height: 116px;
+                            Rectangle { width: 116px; height: 116px; border-radius: 58px; background: Theme.accent.with-alpha(0.07); }
+                            Rectangle { width: 92px; height: 92px; border-radius: 46px; background: Theme.accent.with-alpha(0.12); }
+                            Mark { }
+                            Rectangle {
+                                x: 78px; y: 78px;
+                                width: 32px; height: 32px; border-radius: 16px;
+                                background: Theme.primary;
+                                border-width: 3px; border-color: Theme.back;
+                                Icon {
+                                    source: gate.setup ? @image-url("icons/shield-plus.svg") : @image-url("icons/lock.svg");
+                                    colorize: white; width: 15px; height: 15px;
+                                }
+                            }
+                        }
+                    }
+                    Rectangle { height: 2px; }
+                    Title { text: gate.setup ? "Create your vault" : "Vault locked"; horizontal-alignment: center; }
+                    Muted {
+                        horizontal-alignment: center;
+                        text: gate.setup ? "Your accounts are encrypted on this PC. You can restore a backup after setup."
+                            : root.mode == "password" ? "Enter your master password to unlock."
+                            : root.mode == "pin" ? "Enter your PIN to unlock."
+                            : "Your vault is protected by your Windows account.";
+                    }
+                    Rectangle { height: 4px; }
+                    if gate.setup: Toggle { checked <=> gate.protect; text: "Use a master password"; }
+                    if gate.typed: Secret {
+                        text <=> gate.first;
+                        label: root.mode == "pin" ? "PIN" : "Master password";
+                        placeholder: gate.setup ? "12 or more characters" : "";
+                        enabled: !root.busy;
+                        init => { if (!gate.setup) { self.focus-field(); } }
+                        accepted => { if (!gate.setup) { gate.submit(); } }
+                    }
+                    if gate.setup && gate.protect: Secret { text <=> gate.second; label: "Confirm password"; enabled: !root.busy; }
+                    if gate.setup: Muted { font-size: 12px; text: gate.protect ? "Keep this password safe. It can't be changed or recovered in this version." : "Anyone using your Windows session can open this vault."; }
+                    if root.error != "": ErrorText { text: root.error; horizontal-alignment: center; }
+                    Btn {
+                        kind: 1;
+                        enabled: !root.busy;
+                        text: root.busy ? "Please wait…" : gate.setup ? "Create vault" : "Unlock vault";
+                        clicked => { gate.submit(); }
                     }
                 }
-                Title { text: gate.setup ? "Create your vault" : "Vault locked"; }
-                Muted {
-                    text: gate.setup ? "Your accounts are encrypted on this PC. You can restore a backup after setup."
-                        : root.mode == "password" ? "Enter your master password to unlock this vault."
-                        : root.mode == "pin" ? "Enter your PIN to unlock this vault."
-                        : "Use your signed-in Windows account to unlock.";
-                }
-                protect := Toggle { visible: gate.setup; checked: true; text: "Use a master password"; }
-                first := Secret {
-                    visible: root.mode == "password" || root.mode == "pin" || (gate.setup && protect.checked);
-                    label: root.mode == "pin" ? "PIN" : "Master password";
-                    placeholder: gate.setup ? "12 or more characters" : "";
-                    enabled: !root.busy;
-                    accepted => { if (!gate.setup) { root.unlock(self.text, "", protect.checked); self.text = ""; } }
-                }
-                second := Secret {
-                    visible: gate.setup && protect.checked;
-                    label: "Confirm password";
-                    enabled: !root.busy;
-                }
-                if gate.setup: Muted { text: protect.checked ? "Keep this password safe. It can't be changed or recovered in this version." : "Anyone using your Windows session can open this vault."; }
-                if root.error != "": ErrorText { text: root.error; }
-                Btn {
-                    kind: 1;
-                    enabled: !root.busy;
-                    text: root.busy ? "Please wait…" : gate.setup ? "Create vault" : "Unlock vault";
-                    clicked => {
-                        root.unlock(first.text, second.text, protect.checked);
-                        first.text = "";
-                        second.text = "";
-                    }
-                }
-                Muted { text: "Locks on minimize, Windows lock or 5 minutes of inactivity."; font-size: 12px; }
+                Rectangle { vertical-stretch: 1; }
+                Muted { text: "Locks on minimize, Windows lock or 5 minutes of inactivity."; font-size: 12px; horizontal-alignment: center; }
             }
 
             if root.screen == "accounts": VerticalLayout {
