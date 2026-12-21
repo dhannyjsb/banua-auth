@@ -59,8 +59,14 @@ pub(crate) fn start(repo: &Repository) {
             let location = info
                 .location()
                 .map(|l| format!("{}:{}", l.file(), l.line()));
-            // Location only: panic messages can quote runtime values.
-            send("crash", json!({ "location": location }));
+            // Location only: panic messages can quote runtime values. Wait at most
+            // 5 s so an unreachable server can't hang the crashing app.
+            let (done, wait) = std::sync::mpsc::channel();
+            std::thread::spawn(move || {
+                send("crash", json!({ "location": location }));
+                let _ = done.send(());
+            });
+            let _ = wait.recv_timeout(std::time::Duration::from_secs(5));
             previous(info);
         }));
     });
