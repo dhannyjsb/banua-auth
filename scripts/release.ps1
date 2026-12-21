@@ -25,7 +25,7 @@ try {
 
     # The installer, when Inno Setup 6 is available (winget install JRSoftware.InnoSetup).
     $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
-    Get-ChildItem -LiteralPath $output -Filter '*-setup.exe' | Remove-Item
+    Get-ChildItem -LiteralPath $output -Filter '*-setup.exe*' | Remove-Item
     $iscc = @(
         (Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe')
         (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe')
@@ -33,6 +33,14 @@ try {
     if ($iscc) {
         & $iscc /Q "/DVersion=$version" scripts/installer.iss
         if ($LASTEXITCODE -ne 0) { throw 'Installer build failed.' }
+        # Signed for the auto updater when the release key is on this PC.
+        $setup = Join-Path $output "BanuaAuthenticator-$version-setup.exe"
+        if (Test-Path (Join-Path $env:APPDATA 'Banua\update-signing.key')) {
+            & (Join-Path $PWD 'target/release/banua-sign.exe') sign $setup $version
+            if ($LASTEXITCODE -ne 0) { throw 'Signing failed.' }
+        } else {
+            Write-Warning 'No update signing key; the installer will not be offered as an update.'
+        }
     } else {
         Write-Warning 'Inno Setup 6 not found; skipping the installer.'
     }

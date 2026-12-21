@@ -18,6 +18,20 @@ The installer needs Inno Setup 6 (`winget install JRSoftware.InnoSetup`). It ins
 
 Debug builds accept BANUA_DATA_DIR to use a throwaway data folder. Release builds always use %LOCALAPPDATA%\app.banua.authenticator\banua.sqlite3.
 
+## Releases and updates
+
+The app checks the latest GitHub release of dhannyjsb/banua-auth when it starts, and from **Settings → Updates**. It installs an update only if `-setup.exe.sig` is a valid Ed25519 signature, from the key built into `src/update.rs`, over that installer and its version.
+
+The private key is `%APPDATA%\Banua\update-signing.key`, made once with `banua-sign keygen`. Back it up somewhere safe and never commit it: without it no further update is accepted, and anyone holding it can push software to every user.
+
+To release: raise `version` in Cargo.toml, run `scripts\release.ps1`, then
+
+```powershell
+gh release create v0.3.0 release\BanuaAuthenticator-0.3.0-setup.exe release\BanuaAuthenticator-0.3.0-setup.exe.sig release\SHA256SUMS.txt
+```
+
+The repository must be public for the app to see releases.
+
 ## Google sync (optional)
 
 The app works offline. With sync on, the vault is encrypted with your sync password (Argon2id, AES-256-GCM) and kept in the hidden app folder of your Google Drive. It syncs after unlocking and after each change.

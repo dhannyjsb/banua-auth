@@ -39,6 +39,8 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
 
 [Run]
 Filename: "{app}\banua-authenticator.exe"; Description: "Open Banua Authenticator"; Flags: nowait postinstall skipifsilent
+; Auto updates install silently and reopen the app afterwards.
+Filename: "{app}\banua-authenticator.exe"; Flags: nowait; Check: WizardSilent
 
 [Registry]
 ; The app adds this itself when "Start in tray at sign-in" is on.

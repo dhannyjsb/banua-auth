@@ -37,7 +37,7 @@ fn client() -> Reply<(&'static str, &'static str)> {
     CLIENT.ok_or("This build has no Google client. Add google_client.json and rebuild.")
 }
 
-fn agent() -> ureq::Agent {
+pub(crate) fn agent() -> ureq::Agent {
     ureq::Agent::config_builder()
         .tls_config(
             TlsConfig::builder()

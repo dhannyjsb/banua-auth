@@ -12,8 +12,10 @@ mod import;
 mod platform;
 mod qr;
 mod repository;
+mod signing;
 mod sync;
 mod system;
+mod update;
 mod vault;
 
 use accounts::{Card, Change, Reply};
@@ -62,6 +64,7 @@ struct State {
     notice_until: u32,
     /// Codes already read into the pending import, so the camera looks past them.
     scanned: Vec<Zeroizing<String>>,
+    update: Option<update::Release>,
 }
 thread_local!(static STATE: RefCell<State> = RefCell::default());
 fn with<T>(f: impl FnOnce(&mut State) -> T) -> T {
@@ -1083,9 +1086,41 @@ fn wire(ui: &MainWindow) {
             Err(e) => ui.set_error(e.into()),
         }
     });
+    on!(on_check_update, |ui| {
+        background(&ui, update::check, |ui, result| match result {
+            Ok(found) => offer_update(ui, found, true),
+            Err(e) => ui.set_error(e.into()),
+        });
+    });
+    on!(on_install_update, |ui| {
+        let Some(release) = with(|s| s.update.clone()) else {
+            return;
+        };
+        background(
+            &ui,
+            move || update::install(&release),
+            |ui, result| match result {
+                Ok(()) => {
+                    let _ = slint::quit_event_loop();
+                }
+                Err(e) => ui.set_error(e.into()),
+            },
+        );
+    });
     on!(on_set_theme, |ui, index| {
         ui.invoke_apply_theme(index);
     });
+}
+
+fn offer_update(ui: &MainWindow, found: Option<update::Release>, asked: bool) {
+    match found {
+        Some(release) => {
+            ui.set_update_version(release.version.as_str().into());
+            with(|s| s.update = Some(release));
+        }
+        None if asked => notice(ui, "You have the latest version"),
+        None => {}
+    }
 }
 
 fn tray() -> Result<TrayIcon, Box<dyn std::error::Error>> {
@@ -1175,6 +1210,14 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     load_settings(&ui);
     let icon = tray()?;
     with(|s| s.tray = Some(icon));
+
+    // One quiet check per start; failures only show when checking by hand.
+    let weak = ui.as_weak();
+    std::thread::spawn(move || {
+        if let Ok(found) = update::check() {
+            let _ = weak.upgrade_in_event_loop(move |ui| offer_update(&ui, found, false));
+        }
+    });
 
     let timer = Timer::default();
     timer.start(TimerMode::Repeated, Duration::from_millis(250), tick);

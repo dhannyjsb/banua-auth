@@ -74,6 +74,7 @@ export component MainWindow inherits Window {
     in property <bool> registered;
     in property <image> scan-frame;
     in-out property <string> scan-return;
+    in property <string> update-version;
     in property <bool> cloud-available;
     in property <bool> cloud-connected;
     in-out property <int> shortcut-mod;
@@ -106,6 +107,8 @@ export component MainWindow inherits Window {
     callback set-startup(bool);
     callback set-shortcut(string);
     callback set-theme(int);
+    callback check-update();
+    callback install-update();
     callback cloud-connect(string, string);
     callback cloud-sync();
     callback cloud-disconnect();
@@ -506,6 +509,19 @@ export component MainWindow inherits Window {
                         VerticalLayout {
                             padding: 14px;
                             spacing: 8px;
+                            Body { text: "Updates"; font-weight: 700; font-size: 15px; }
+                            Muted { text: root.update-version != "" ? "Version " + root.update-version + " is available. Banua restarts to install it." : "Version " + root.version + " installed."; }
+                            if root.update-version == "": Btn { text: "Check for updates"; enabled: !root.busy; clicked => { root.check-update(); } }
+                            if root.update-version != "": Btn {
+                                text: root.busy ? "Downloading…" : "Install update"; kind: 1; enabled: !root.busy;
+                                clicked => { root.install-update(); }
+                            }
+                        }
+                    }
+                    Card {
+                        VerticalLayout {
+                            padding: 14px;
+                            spacing: 8px;
                             Body { text: "Quick Authenticator"; font-weight: 700; font-size: 15px; }
                             Muted { text: root.registered ? "Current shortcut: " + root.shortcut : "Shortcut unavailable. Choose another."; }
                             Segmented { model: ["Ctrl+Shift", "Ctrl+Alt", "Alt+Shift"]; current <=> root.shortcut-mod; }
@@ -573,7 +589,7 @@ export component MainWindow inherits Window {
                     padding-right: 16px;
                     Muted { text: (root.cloud-connected ? "Google sync" : "Offline") + " · v" + root.version; vertical-alignment: center; wrap: no-wrap; }
                     Muted {
-                        text: root.screen == "accounts" && root.notice != "" ? root.notice : root.screen == "gate" ? "Windows DPAPI" : root.shortcut;
+                        text: root.screen == "accounts" && root.notice != "" ? root.notice : root.screen == "gate" ? "Windows DPAPI" : root.update-version != "" ? "Update available" : root.shortcut;
                         horizontal-alignment: right; vertical-alignment: center;
                     }
                 }
