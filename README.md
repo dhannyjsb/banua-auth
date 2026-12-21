@@ -45,6 +45,12 @@ To enable it in your own build:
 
 Keep a Gmail recovery code outside Banua, or losing access to Gmail also locks you out of the synced copy. Order changes are not synced.
 
+## Telemetry (optional)
+
+Off by default; users turn it on in **Settings → Updates**. It sends a random install id, the app version, the OS, an event at each start, and the file and line of any crash to a self-hosted [Banua Telemetry](https://github.com/dhannyjsb/banua-telemetry) server. It never sends account data. Turning it off deletes the install id.
+
+To enable it in your own build, save `{"url": "https://telemetry.example.com", "key": "PROJECT_KEY"}` as `telemetry.json` in this folder and build again. It is ignored by git. Builds without it have no telemetry and do not show the setting.
+
 ## Layout
 
 | Path | Contents |

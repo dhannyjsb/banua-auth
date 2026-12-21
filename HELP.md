@@ -140,6 +140,7 @@ Klik ikon **pengaturan** di kanan atas.
 | **Appearance** | Tema **System**, **Light**, atau **Dark**. Kembali ke System setelah vault dikunci. |
 | **Clear clipboard** | Berapa lama kode yang disalin tetap ada: 5 sampai 120 detik. |
 | **Start in tray at sign-in** | Menjalankan aplikasi di tray saat login Windows. Jika file aplikasi dipindahkan, aktifkan ulang pengaturan ini. |
+| **Send anonymous usage and crash reports** | Di kartu **Updates**. Mati secara default. Jika diaktifkan, aplikasi mengirim ID acak, versi aplikasi, versi Windows, dan lokasi crash. Data akun tidak pernah dikirim. Hanya muncul jika build menyertakan server telemetri. |
 | **Quick Authenticator** | Mengganti pintasan keyboard. Pilih kombinasi dan huruf, lalu **Apply**. |
 
 ## 8. Backup dan restore

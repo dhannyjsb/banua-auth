@@ -76,6 +76,8 @@ export component MainWindow inherits Window {
     in-out property <string> scan-return;
     in property <string> update-version;
     in property <bool> cloud-available;
+    in property <bool> telemetry-available;
+    in property <bool> telemetry;
     in property <bool> cloud-connected;
     in-out property <int> shortcut-mod;
     in-out property <int> shortcut-key: 14;
@@ -108,6 +110,7 @@ export component MainWindow inherits Window {
     callback set-shortcut(string);
     callback set-theme(int);
     callback check-update();
+    callback set-telemetry(bool);
     callback install-update();
     callback cloud-connect(string, string);
     callback cloud-sync();
@@ -516,6 +519,11 @@ export component MainWindow inherits Window {
                                 text: root.busy ? "Downloading…" : "Install update"; kind: 1; enabled: !root.busy;
                                 clicked => { root.install-update(); }
                             }
+                            if root.telemetry-available: Toggle {
+                                text: "Send anonymous usage and crash reports"; checked: root.telemetry;
+                                toggled => { root.set-telemetry(self.checked); }
+                            }
+                            if root.telemetry-available: Muted { text: "Only a random install id, the app version, Windows version and crash locations. Never your accounts."; }
                         }
                     }
                     Card {

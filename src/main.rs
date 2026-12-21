@@ -15,6 +15,7 @@ mod repository;
 mod signing;
 mod sync;
 mod system;
+mod telemetry;
 mod update;
 mod vault;
 
@@ -310,6 +311,8 @@ fn load_settings(ui: &MainWindow) {
     ui.set_startup(system::startup_enabled());
     ui.set_registered(with(|s| s.hotkey.is_some()));
     ui.set_cloud_available(cloud::configured());
+    ui.set_telemetry_available(telemetry::configured());
+    ui.set_telemetry(telemetry::enabled(&repo()));
     ui.set_cloud_connected(sync::connected(&repo()));
     ui.set_mode(repo().mode().unwrap_or_default().into());
 }
@@ -1013,6 +1016,13 @@ fn wire(ui: &MainWindow) {
         }
         ui.set_startup(system::startup_enabled());
     });
+    on!(on_set_telemetry, |ui, enabled| {
+        match telemetry::set_enabled(&repo(), enabled) {
+            Ok(()) => notice(&ui, "Saved"),
+            Err(e) => ui.set_error(<&str>::from(e).into()),
+        }
+        ui.set_telemetry(telemetry::enabled(&repo()));
+    });
     on!(on_set_shortcut, |ui, shortcut| {
         let result = register(&shortcut).and_then(|()| {
             repo()
@@ -1210,6 +1220,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     load_settings(&ui);
     let icon = tray()?;
     with(|s| s.tray = Some(icon));
+
+    telemetry::start(&repo());
 
     // One quiet check per start; failures only show when checking by hand.
     let weak = ui.as_weak();

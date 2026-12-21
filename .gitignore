@@ -4,5 +4,6 @@
 *.sqlite3*
 *.banuaauth
 /google_client.json
+/telemetry.json
 .env*
 /.remember/
