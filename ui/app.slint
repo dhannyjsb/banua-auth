@@ -326,7 +326,10 @@ export component MainWindow inherits Window {
                     for a in root.accounts: Rectangle {
                         height: 124px;
                         Card {
+                            x: 0;
                             y: 0;
+                            // Room for the scroll bar, which otherwise covers the right edge.
+                            width: parent.width - 12px;
                             height: parent.height - 10px;
                             VerticalLayout {
                                 padding: 12px;
