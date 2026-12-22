@@ -583,7 +583,7 @@ export component MainWindow inherits Window {
                                 current: root.timeout == 5 ? 0 : root.timeout == 30 ? 2 : root.timeout == 60 ? 3 : root.timeout == 120 ? 4 : 1;
                                 selected(index) => { root.set-timeout(self.seconds[index]); }
                             }
-                            Toggle { text: "Start in tray at sign-in"; checked: root.startup; toggled => { root.set-startup(self.checked); } }
+                            Toggle { text: "Start with Windows (in the tray)"; checked: root.startup; toggled => { root.set-startup(self.checked); } }
                         }
                     }
                     Card {

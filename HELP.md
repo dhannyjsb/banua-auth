@@ -139,7 +139,7 @@ Klik ikon **pengaturan** di kanan atas.
 | **Backup & restore** | Mencadangkan atau memulihkan akun. |
 | **Appearance** | Tema **System**, **Light**, atau **Dark**. Kembali ke System setelah vault dikunci. |
 | **Clear clipboard** | Berapa lama kode yang disalin tetap ada: 5 sampai 120 detik. |
-| **Start in tray at sign-in** | Menjalankan aplikasi di tray saat login Windows. Jika file aplikasi dipindahkan, aktifkan ulang pengaturan ini. |
+| **Start with Windows (in the tray)** | Menjalankan aplikasi di tray saat login Windows. Jika file aplikasi dipindahkan, aktifkan ulang pengaturan ini. |
 | **Send anonymous usage and crash reports** | Di kartu **Updates**. Mati secara default. Jika diaktifkan, aplikasi mengirim ID acak, versi aplikasi, versi Windows, dan lokasi crash. Data akun tidak pernah dikirim. Hanya muncul jika build menyertakan server telemetri. |
 | **Quick Authenticator** | Mengganti pintasan keyboard. Pilih kombinasi dan huruf, lalu **Apply**. |
 
@@ -208,7 +208,7 @@ Di **Settings → Unlock with a PIN**, buat PIN 6 sampai 12 angka. PIN hanya ber
 
 | Tindakan | Hasil |
 | --- | --- |
-| Minimize jendela | Aplikasi bersembunyi di tray dan vault terkunci. |
+| Minimize atau Close jendela | Aplikasi bersembunyi di tray dan vault terkunci. Untuk keluar sepenuhnya, pilih **Exit** di menu tray. |
 | Klik kiri ikon tray | Membuka jendela utama. |
 | Klik kanan ikon tray | Menu **Open Banua Authenticator**, **Quick Authenticator**, **Exit**. |
 | Tombol tutup (X) | Aplikasi keluar sepenuhnya. |

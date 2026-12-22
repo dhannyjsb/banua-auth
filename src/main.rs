@@ -1302,8 +1302,9 @@ fn wire(ui: &MainWindow) {
     on!(on_minimize, |ui| {
         ui.window().set_minimized(true);
     });
-    ui.on_close_window(|| {
-        let _ = slint::quit_event_loop();
+    // Close (and Alt+F4) only minimize, which locks and hides to the tray; Exit is in the tray menu.
+    on!(on_close_window, |ui| {
+        ui.window().set_minimized(true);
     });
     on!(on_set_theme, |ui, index| {
         ui.invoke_apply_theme(index);
@@ -1391,9 +1392,12 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     wire(&ui);
     ui.set_version(env!("CARGO_PKG_VERSION").into());
     ui.set_mode(repo().mode()?.into());
-    ui.window().on_close_requested(|| {
-        let _ = slint::quit_event_loop();
-        slint::CloseRequestResponse::HideWindow
+    let weak = ui.as_weak();
+    ui.window().on_close_requested(move || {
+        if let Some(ui) = weak.upgrade() {
+            ui.window().set_minimized(true);
+        }
+        slint::CloseRequestResponse::KeepWindowShown
     });
     system::watch_session();
     vault::start_timer();
