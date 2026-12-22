@@ -54,6 +54,7 @@ struct State {
     quick_focused: bool,
     /// Window that already has its icon; hiding and showing can make a new one.
     icon_for: Option<isize>,
+    quick_icon_for: Option<isize>,
     unlocked: bool,
     token: String,
     cards: Vec<Card>,
@@ -754,7 +755,6 @@ fn open_quick() {
     });
     reload();
     if let Some(hwnd) = system::hwnd(quick.window()) {
-        system::set_icon(hwnd);
         system::activate(hwnd);
     }
     quick.invoke_focus_input();
@@ -787,6 +787,10 @@ fn tick() {
             s.quick_focused,
         )
     });
+    // Set after the window is fully created; earlier, Windows' default icon replaces it.
+    if quick != with(|s| std::mem::replace(&mut s.quick_icon_for, quick)) {
+        quick.into_iter().for_each(system::set_icon);
+    }
     let focused = [system::hwnd(ui.window()), quick]
         .into_iter()
         .flatten()
