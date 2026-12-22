@@ -8,7 +8,7 @@
 Fast, private, and encrypted on your own PC.
 
 [![Release](https://img.shields.io/github/v/release/dhannyjsb/banua-auth?label=release&color=5b4bd5)](https://github.com/dhannyjsb/banua-auth/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/dhannyjsb/banua-auth/total?label=downloads&color=5b4bd5)](https://github.com/dhannyjsb/banua-auth/releases)
+[![Downloads](https://img.shields.io/badge/installer%20downloads-10-5b4bd5)](https://github.com/dhannyjsb/banua-auth/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-5b4bd5)](LICENSE)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4?logo=windows&logoColor=white)
 ![Rust](https://img.shields.io/badge/Rust-1.95%2B-b7410e?logo=rust&logoColor=white)
@@ -129,6 +129,8 @@ The app checks the latest GitHub release when it starts and from **Settings → 
 ```powershell
 gh release create v0.3.0 release\BanuaAuthenticator-0.3.0-setup.exe release\BanuaAuthenticator-0.3.0-setup.exe.sig release\SHA256SUMS.txt
 ```
+
+4. Run `.\scripts\downloads.ps1` to refresh the installer download count in this README, then commit it.
 
 </details>
 
